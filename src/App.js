@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import AdminDashboard from "./AdminPanel";
-import { supabase, syncUsers, syncBookings, syncServices, syncNotifications, syncReviews, addUserToDb, upsertUserToDb, addBookingToDb, updateBookingStatusInDb, deleteBookingFromDb, deleteUserFromDb, addServiceToDb, deleteServiceFromDb, addNotificationToDb, markNotificationReadInDb, deleteNotificationFromDb, addReviewToDb, deleteReviewFromDb } from './supabaseClient';
+import { supabase, syncUsers, syncBookings, syncServices, syncNotifications, syncReviews, addUserToDb, upsertUserToDb, addBookingToDb, updateBookingStatusInDb, deleteBookingFromDb, deleteUserFromDb, addServiceToDb, deleteServiceFromDb, addNotificationToDb, markNotificationReadInDb, deleteNotificationFromDb, addReviewToDb, deleteReviewFromDb, onAuthStateChange, getCurrentUser, getCurrentSession, signOutUser } from './supabaseClient';
 import ReviewForm from './ReviewForm';
 import ServiceRating from './ServiceRating';
 // ─── THEME DEFINITIONS ────────────────────────────────────────────────────────
@@ -1629,18 +1629,33 @@ function LoginPage({ users, onLogin, onNav, lang, theme }) {
   const handleGoogleSignIn = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+      console.log("🔐 Initiating Google sign-in...");
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin + '/?auth=callback'
+        }
+      });
+      
       if (error) {
+        console.error("❌ Google sign-in error:", error);
         toast("Google sign-in failed: " + (error.message || error.toString()), "error");
         setLoading(false);
         return;
       }
-      // Some SDK versions return a URL to redirect to
-      if (data?.url) window.location.href = data.url;
-      // otherwise Supabase will redirect automatically
+      
+      // Supabase will handle the redirect automatically
+      // The onAuthStateChange listener will handle the redirect callback
+      if (data?.url) {
+        console.log("🔗 Redirecting to Google...");
+        window.location.href = data.url;
+      } else {
+        console.log("✅ Google OAuth flow initiated");
+        toast("Redirecting to Google Sign-In...", "info");
+      }
     } catch (err) {
-      console.error("Google sign-in error", err);
-      toast("Google sign-in failed", "error");
+      console.error("❌ Google sign-in error", err);
+      toast("Google sign-in failed: " + (err.message || err.toString()), "error");
       setLoading(false);
     }
   };
@@ -3088,9 +3103,93 @@ export default function App() {
     loadFromSupabase();
   }, []);
 
+  // Listen for auth state changes (Google OAuth redirect callback)
+  useEffect(() => {
+    console.log("🔐 Setting up auth state listener...");
+    const unsubscribe = onAuthStateChange(async (event, session) => {
+      console.log("🔐 Auth event:", event, "Session:", session?.user?.email || "none");
+      
+      if (event === 'SIGNED_IN' && session?.user) {
+        const authUser = session.user;
+        console.log("✅ User signed in via OAuth:", authUser.email);
+        
+        // Get current users from state
+        try {
+          const dbUsers = await syncUsers();
+          let finalUsers = dbUsers.length > 0 ? dbUsers.map(u => ({
+            id: u.uid, fname: u.fname, lname: u.lname, email: u.email,
+            mobile: u.mobile, address: u.address, state: u.state, city: u.city,
+            isAdmin: u.isAdmin, password: u.password
+          })) : INITIAL_USERS;
+          
+          // Check if user already exists
+          const matched = finalUsers.find(u => (u.email || "").toLowerCase() === (authUser.email || "").toLowerCase());
+          
+          if (matched) {
+            console.log("👤 User already exists in database, logging in...");
+            setUser(matched);
+            storeSave("currentUser", matched);
+            setPage(matched.isAdmin ? "admin" : "dashboard");
+          } else {
+            // Create new user from OAuth data
+            const name = authUser.user_metadata?.full_name || authUser.user_metadata?.name || authUser.user_metadata?.given_name || (authUser.email ? authUser.email.split('@')[0] : 'User');
+            const [fname, ...lnameParts] = name.split(' ');
+            const newUser = {
+              id: authUser.id,
+              fname: fname || 'User',
+              lname: lnameParts.join(' ') || '',
+              email: authUser.email,
+              mobile: '',
+              password: 'oauth-' + authUser.id.substring(0, 8),
+              address: '',
+              city: '',
+              state: '',
+              joined: new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })
+            };
+            
+            console.log("📝 Creating new user from OAuth data:", newUser);
+            try {
+              await addUserToDb(newUser);
+              setUsers(prev => [...prev, newUser]);
+              console.log("✅ New user added to database");
+            } catch (err) {
+              console.error("⚠️ Error adding oauth user to DB, using local only:", err);
+              setUsers(prev => [...prev, newUser]);
+            }
+            
+            setUser(newUser);
+            storeSave("currentUser", newUser);
+            setPage("dashboard");
+          }
+        } catch (err) {
+          console.error("❌ Error processing OAuth sign-in:", err);
+        }
+      } else if (event === 'SIGNED_OUT') {
+        console.log("👋 User signed out");
+        setUser(null);
+        storeSave("currentUser", null);
+        storeSave("currentPage", "home");
+        setPageState("home");
+      }
+    });
+    
+    return () => {
+      console.log("🔐 Cleaning up auth listener");
+      unsubscribe?.();
+    };
+  }, []);
+
   const handleNav = (p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const handleLogin = (u) => { setUser(u); storeSave("currentUser", u); handleNav(u.isAdmin ? "admin" : "dashboard"); };
-  const handleLogout = () => { setUser(null); storeSave("currentUser", null); storeSave("currentPage", "home"); handleNav("home"); };
+  const handleLogout = async () => {
+    // Sign out from Supabase
+    await signOutUser();
+    // Clear local state
+    setUser(null);
+    storeSave("currentUser", null);
+    storeSave("currentPage", "home");
+    handleNav("home");
+  };
   const handleRegister = async (u) => { 
     try {
       const result = await addUserToDb(u);

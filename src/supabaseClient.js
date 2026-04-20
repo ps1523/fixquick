@@ -446,3 +446,75 @@ export const markBookingAsReviewed = async (bookingId) => {
   }
   return data;
 };
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// AUTHENTICATION FUNCTIONS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// Get current session
+export const getCurrentSession = async () => {
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) {
+      console.error('❌ Error getting session:', error);
+      return null;
+    }
+    return data.session;
+  } catch (err) {
+    console.error('❌ Error in getCurrentSession:', err);
+    return null;
+  }
+};
+
+// Get current user
+export const getCurrentUser = async () => {
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error) {
+      console.error('❌ Error getting user:', error);
+      return null;
+    }
+    return data.user;
+  } catch (err) {
+    console.error('❌ Error in getCurrentUser:', err);
+    return null;
+  }
+};
+
+// Sign out user
+export const signOutUser = async () => {
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error('❌ Error signing out:', error);
+      return false;
+    }
+    console.log('✅ User signed out successfully');
+    return true;
+  } catch (err) {
+    console.error('❌ Error in signOutUser:', err);
+    return false;
+  }
+};
+
+// Set up auth state listener
+let authListenerCallbacks = [];
+
+export const onAuthStateChange = (callback) => {
+  // Add callback to list
+  authListenerCallbacks.push(callback);
+  
+  // Set up the listener if not already set up
+  const unsubscribe = supabase.auth.onAuthStateChange((event, session) => {
+    console.log('🔐 Auth state changed:', event, session?.user?.email || 'No user');
+    // Call all registered callbacks
+    authListenerCallbacks.forEach(cb => cb(event, session));
+  });
+  
+  return unsubscribe;
+};
+
+// Clear auth listener callbacks (for cleanup)
+export const clearAuthListeners = () => {
+  authListenerCallbacks = [];
+};
