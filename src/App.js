@@ -1,54 +1,59 @@
 import { useState, useEffect } from "react";
 import AdminDashboard from "./AdminPanel";
-import { supabase, syncUsers, syncBookings, syncServices, syncNotifications, addUserToDb, upsertUserToDb, addBookingToDb, updateBookingStatusInDb, deleteBookingFromDb, deleteUserFromDb, addServiceToDb, deleteServiceFromDb, addNotificationToDb, markNotificationReadInDb, deleteNotificationFromDb } from './supabaseClient';
-
+import { supabase, syncUsers, syncBookings, syncServices, syncNotifications, syncReviews, addUserToDb, upsertUserToDb, addBookingToDb, updateBookingStatusInDb, deleteBookingFromDb, deleteUserFromDb, addServiceToDb, deleteServiceFromDb, addNotificationToDb, markNotificationReadInDb, deleteNotificationFromDb, addReviewToDb, deleteReviewFromDb } from './supabaseClient';
+import ReviewForm from './ReviewForm';
+import ServiceRating from './ServiceRating';
 // ─── THEME DEFINITIONS ────────────────────────────────────────────────────────
 export const THEMES = {
   dark: {
     font: "'Clash Display', 'Cabinet Grotesk', system-ui, sans-serif",
     body: "'Satoshi', 'DM Sans', system-ui, sans-serif",
-    bg: "#05050a",
-    surface: "#0e0e18",
-    card: "#141420",
-    cardHover: "#1a1a2e",
-    border: "rgba(255,255,255,0.07)",
-    borderHover: "rgba(255,255,255,0.16)",
-    accent: "#ff6b35",
-    accentGlow: "rgba(255,107,53,0.25)",
-    accentDim: "rgba(255,107,53,0.12)",
-    text: "#f4f4f8",
-    muted: "#6b6b88",
-    success: "#22d37a",
-    danger: "#ff4757",
-    info: "#4a9eff",
-    warn: "#ffb347",
+    bg: "#020205",
+    surface: "#0a0a14",
+    card: "rgba(15, 15, 25, 0.7)",
+    cardHover: "rgba(25, 25, 40, 0.9)",
+    border: "rgba(0, 255, 255, 0.1)",
+    borderHover: "rgba(0, 255, 255, 0.3)",
+    primary: "#00f0ff",
+    primaryDark: "#0099cc",
+    accent: "#ff00e5",
+    accentGlow: "rgba(255,0,229,0.4)",
+    accentDim: "rgba(255,0,229,0.15)",
+    text: "#ffffff",
+    muted: "#8892b0",
+    success: "#00ff9d",
+    danger: "#ff3366",
+    info: "#00f0ff",
+    warn: "#ffb800",
   },
   light: {
     font: "'Clash Display', 'Cabinet Grotesk', system-ui, sans-serif",
     body: "'Satoshi', 'DM Sans', system-ui, sans-serif",
-    bg: "#f8f9fa",
+    bg: "#ffffff",
     surface: "#ffffff",
-    card: "#f1f3f5",
-    cardHover: "#e9ecef",
-    border: "rgba(0,0,0,0.08)",
-    borderHover: "rgba(0,0,0,0.16)",
-    accent: "#ff6b35",
-    accentGlow: "rgba(255,107,53,0.15)",
-    accentDim: "rgba(255,107,53,0.08)",
-    text: "#1a1a2e",
-    muted: "#868e96",
-    success: "#22d37a",
-    danger: "#ff4757",
-    info: "#4a9eff",
-    warn: "#ffb347",
+    card: "rgba(0, 102, 255, 0.04)",
+    cardHover: "rgba(0, 102, 255, 0.08)",
+    border: "rgba(0, 102, 255, 0.15)",
+    borderHover: "rgba(0, 102, 255, 0.3)",
+    primary: "#0052ff",
+    primaryDark: "#0033cc",
+    accent: "#ff5500",
+    accentGlow: "rgba(255,85,0,0.25)",
+    accentDim: "rgba(255,85,0,0.12)",
+    text: "#001166",
+    muted: "#0052ff",
+    success: "#00cc44",
+    danger: "#ff2233",
+    info: "#0099ff",
+    warn: "#ff9900",
   }
 };
 
-// Default G for backwards compatibility (dark theme)
-const G = THEMES.dark;
+// Default G for backwards compatibility (light theme - vibrant)
+const G = THEMES.light;
 
 // Function to get theme colors
-export const getTheme = (themeName = "dark") => THEMES[themeName] || THEMES.dark;
+export const getTheme = (themeName = "light") => THEMES[themeName] || THEMES.light;
 
 // ─── LANGUAGE TRANSLATIONS ───────────────────────────────────────────────────
 export const LANGUAGES = {
@@ -56,6 +61,7 @@ export const LANGUAGES = {
     name: "English",
     bookService: "Book a Service",
     myBookings: "My Bookings",
+    reviews: "Reviews",
     profile: "Profile",
     selectService: "Select Service",
     yourName: "Your Name",
@@ -105,7 +111,7 @@ export const LANGUAGES = {
     withinTwentyFour: "service within 24 hours",
     noHidden: "No hidden charges",
     realReviews: "Real reviews from verified",
-    whyUs: "Why ServiGo?",
+    whyUs: "Why FixQuick?",
     startingPrice: "Starting ₹",
     bookNow: "Book Now",
     selectLanguage: "Select Language",
@@ -135,6 +141,7 @@ export const LANGUAGES = {
     name: "हिन्दी",
     bookService: "सेवा बुक करें",
     myBookings: "मेरी बुकिंग",
+    reviews: "समीक्षाएं",
     profile: "प्रोफाइल",
     selectService: "सेवा चुनें",
     yourName: "आपका नाम",
@@ -191,6 +198,7 @@ export const LANGUAGES = {
     name: "Español",
     bookService: "Reservar un servicio",
     myBookings: "Mis reservas",
+    reviews: "Reseñas",
     profile: "Perfil",
     selectService: "Seleccionar servicio",
     yourName: "Tu nombre",
@@ -259,6 +267,7 @@ export const LANGUAGES = {
     name: "Français",
     bookService: "Réserver un service",
     myBookings: "Mes réservations",
+    reviews: "Avis",
     profile: "Profil",
     selectService: "Sélectionner un service",
     yourName: "Votre nom",
@@ -325,6 +334,7 @@ export const LANGUAGES = {
     name: "Deutsch",
     bookService: "Einen Service buchen",
     myBookings: "Meine Buchungen",
+    reviews: "Bewertungen",
     profile: "Profil",
     selectService: "Service wählen",
     yourName: "Ihr Name",
@@ -908,7 +918,7 @@ const STATE_CITIES = {
 };
 
 // ─── INITIAL DATA ─────────────────────────────────────────────────────────────
-const ADMIN_CREDS = { email: "admin@servigo.in", password: "admin@123" };
+const ADMIN_CREDS = { email: "admin@fixquick.in", password: "admin@123" };
 
 const INITIAL_SERVICES = [
   { id: "s1", name: "Electrician", icon: "⚡", desc: "Wiring, fan & switch repair", base: 299, color: "#ffb347" },
@@ -936,24 +946,36 @@ const INITIAL_USERS = [
 
 // ─── CSS INJECTION ────────────────────────────────────────────────────────────
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
 *{margin:0;padding:0;box-sizing:border-box;}
-body{background:#05050a;color:#f4f4f8;font-family:'Satoshi', 'DM Sans', system-ui, sans-serif;-webkit-font-smoothing:antialiased;}
-input,select,textarea,button{font-family:'Satoshi', 'DM Sans', system-ui, sans-serif;}
-::-webkit-scrollbar{width:4px;height:4px;}
-::-webkit-scrollbar-track{background:transparent;}
-::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:4px;}
-@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+body{background:#ffffff;color:#001166;font-family:'DM Sans', system-ui, sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+input,select,textarea,button{font-family:'DM Sans', system-ui, sans-serif;}
+::-webkit-scrollbar{width:8px;}
+::-webkit-scrollbar-track{background:rgba(255,255,255,0.05);}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg, #0052ff 0%, #ff5500 100%);border-radius:4px;}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg, #0033cc 0%, #ff3300 100%);}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px);}to{opacity:1;transform:translateY(0);}}
 @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
 @keyframes slideIn{from{opacity:0;transform:translateX(100px);}to{opacity:1;transform:translateX(0);}}
-@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
-@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);};}
+@keyframes glow{0%,100%{box-shadow:0 0 20px rgba(0,102,255,0.3),0 0 40px rgba(255,107,53,0.1);}50%{box-shadow:0 0 30px rgba(0,102,255,0.5),0 0 60px rgba(255,107,53,0.2);}}
+@keyframes float{0%,100%{transform:translateY(0px);}50%{transform:translateY(-10px);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.7;}}
 @keyframes shimmer{0%{background-position:-200px 0;}100%{background-position:200px 0;}}
 @keyframes toastIn{from{transform:translateY(20px) scale(.95);opacity:0;}to{transform:translateY(0) scale(1);opacity:1;}}
-.animate-fadeup{animation:fadeUp .5s ease both;}
-.animate-fadein{animation:fadeIn .3s ease both;}
-.page-wrap{animation:fadeIn .3s ease;}
-/* RESPONSIVE DESIGN */
+@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+
+.animate-fadeup{animation:fadeUp .6s cubic-bezier(0.34, 1.56, 0.64, 1) both;}
+.animate-fadein{animation:fadeIn .4s ease both;}
+.animate-glow{animation:glow 3s ease-in-out infinite;}
+.animate-float{animation:float 6s ease-in-out infinite;}
+.page-wrap{animation:fadeIn .4s ease;}
+
+/* GLASSMORPHISM COMPONENTS */
+.glass{background:rgba(255,255,255,0.05);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);}
+.glass-dark{background:rgba(0,0,0,0.3);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.05);}
+
+/* MODERN RESPONSIVE DESIGN */
 @media (max-width: 1024px) {
   nav { padding: 0 24px !important; }
   main { padding: 20px !important; }
@@ -974,15 +996,16 @@ input,select,textarea,button{font-family:'Satoshi', 'DM Sans', system-ui, sans-s
 }
 @media (max-width: 480px) {
   nav { padding: 0 12px !important; }
-  nav > div:first-child { font-size: 16px !important; }
-  main { padding: 12px !important; }
-  .service-grid { padding: 20px 12px !important; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; }
-  .hero h1 { font-size: 28px !important; line-height: 1.2 !important; }
-  .hero p { font-size: 14px !important; }
-  button { width: 100% !important; padding: 12px !important; font-size: 13px !important; }
+  nav > div:first-child { font-size: 14px !important; }
+  main { padding: 10px 12px !important; }
+  .service-grid { padding: 16px 10px !important; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) !important; }
+  .hero { padding: 40px 14px 60px !important; }
+  .hero h1 { font-size: 22px !important; line-height: 1.2 !important; font-weight: 900 !important; }
+  .hero p { font-size: 13px !important; }
+  button { width: 100% !important; padding: 10px 12px !important; font-size: 12px !important; min-height: 44px !important; }
   .input-grid { grid-template-columns: 1fr !important; }
   .dashboard-grid { grid-template-columns: 1fr !important; }
-  .stats-container { gap: 12px !important; }
+  .stats-container { gap: 10px !important; }
 }
 `;
 
@@ -995,40 +1018,57 @@ const storeSave = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); 
 
 // ─── STYLE HELPERS ────────────────────────────────────────────────────────────
 const s = {
-  btn: (variant = "primary", size = "md", theme = "dark") => {
+  btn: (variant = "primary", size = "md", theme = "light") => {
     const themeColors = getTheme(theme);
     return {
       display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
-      padding: size === "sm" ? "7px 16px" : size === "lg" ? "14px 36px" : "10px 22px",
-      borderRadius: 10, border: "none", cursor: "pointer", fontWeight: 600,
-      fontSize: size === "sm" ? 13 : size === "lg" ? 16 : 14,
-      transition: "all .2s", whiteSpace: "nowrap",
-      ...(variant === "primary" ? { background: themeColors.accent, color: "#fff" } :
-        variant === "ghost" ? { background: "transparent", border: `1.5px solid ${themeColors.border}`, color: themeColors.muted } :
-        variant === "danger" ? { background: "rgba(255,71,87,0.15)", color: themeColors.danger, border: `1px solid rgba(255,71,87,0.3)` } :
-        variant === "success" ? { background: "rgba(34,211,122,0.12)", color: themeColors.success, border: `1px solid rgba(34,211,122,0.25)` } :
-        variant === "info" ? { background: "rgba(74,158,255,0.12)", color: themeColors.info, border: `1px solid rgba(74,158,255,0.25)` } :
-        { background: themeColors.card, color: themeColors.text, border: `1px solid ${themeColors.border}` }),
+      padding: size === "sm" ? "8px 18px" : size === "lg" ? "16px 40px" : "12px 24px",
+      borderRadius: 12, border: "1px solid rgba(255,255,255,0.1)", cursor: "pointer", fontWeight: 700,
+      fontSize: size === "sm" ? 13 : size === "lg" ? 16 : 15,
+      transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)", whiteSpace: "nowrap",
+      backdropFilter: "blur(10px)",
+      ...(variant === "primary" ? { 
+        background: `linear-gradient(135deg, ${themeColors.primary} 0%, ${themeColors.accent} 100%)`, 
+        color: "#fff", 
+        boxShadow: `0 8px 32px rgba(0,102,255,0.4), 0 0 20px rgba(255,107,53,0.2)`,
+        border: "1px solid rgba(255,255,255,0.2)"
+      } :
+        variant === "ghost" ? { background: "rgba(255,255,255,0.05)", border: `1px solid rgba(255,255,255,0.1)`, color: themeColors.text, backdropFilter: "blur(10px)" } :
+        variant === "danger" ? { background: "linear-gradient(135deg, rgba(255,71,87,0.3) 0%, rgba(255,107,53,0.1) 100%)", color: themeColors.danger, border: `1px solid rgba(255,71,87,0.4)` } :
+        variant === "success" ? { background: "linear-gradient(135deg, rgba(34,211,122,0.2) 0%, rgba(0,180,102,0.1) 100%)", color: themeColors.success, border: `1px solid rgba(34,211,122,0.3)` } :
+        variant === "info" ? { background: "linear-gradient(135deg, rgba(74,158,255,0.2) 0%, rgba(0,102,255,0.1) 100%)", color: themeColors.info, border: `1px solid rgba(74,158,255,0.3)` } :
+        { background: `rgba(255,255,255,0.05)`, color: themeColors.text, border: `1px solid rgba(255,255,255,0.1)`, backdropFilter: "blur(10px)" }),
     };
   },
-  input: (focused = false, theme = "dark") => {
+  input: (focused = false, theme = "light") => {
     const themeColors = getTheme(theme);
     return {
-      width: "100%", background: focused ? themeColors.cardHover : themeColors.surface,
-      border: `1.5px solid ${focused ? themeColors.accent : themeColors.border}`,
-      borderRadius: 10, padding: "12px 15px", color: themeColors.text, fontSize: 14,
-      outline: "none", transition: "all .2s",
-      boxShadow: focused ? `0 0 0 3px ${themeColors.accentDim}` : "none",
+      width: "100%", 
+      background: focused ? "rgba(0,102,255,0.1)" : "rgba(255,255,255,0.05)",
+      border: `1.5px solid ${focused ? themeColors.primary : "rgba(255,255,255,0.1)"}`,
+      borderRadius: 12, 
+      padding: "14px 16px", 
+      color: "#001166",
+      fontSize: 14,
+      fontWeight: 600,
+      outline: "none", 
+      transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)",
+      backdropFilter: "blur(10px)",
+      boxShadow: focused ? `0 0 0 3px rgba(0,102,255,0.2), inset 0 1px 2px rgba(255,255,255,0.1)` : "inset 0 1px 2px rgba(255,255,255,0.05)",
     };
   },
   card: (hover = false) => ({
-    background: hover ? G.cardHover : G.card, border: `1.5px solid ${hover ? G.borderHover : G.border}`,
-    borderRadius: 16, transition: "all .25s",
+    background: `rgba(255,255,255,${hover ? '0.08' : '0.05'})`, 
+    border: `1px solid rgba(255,255,255,${hover ? '0.15' : '0.1'})`,
+    borderRadius: 16, 
+    transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)",
+    backdropFilter: "blur(20px)",
+    boxShadow: hover ? "0 8px 32px rgba(0,102,255,0.15)" : "0 4px 16px rgba(0,0,0,0.1)"
   }),
   badge: (status) => {
-    const map = { Pending: ["#ff6b35", "rgba(255,107,53,0.12)"], Confirmed: ["#4a9eff", "rgba(74,158,255,0.12)"], Done: ["#22d37a", "rgba(34,211,122,0.12)"], Cancelled: ["#ff4757", "rgba(255,71,87,0.12)"] };
-    const [c, bg] = map[status] || ["#6b6b88", "rgba(255,255,255,0.06)"];
-    return { display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 12px", borderRadius: 20, fontSize: 12, fontWeight: 700, color: c, background: bg };
+    const map = { Pending: ["#ff6b35", "rgba(255,107,53,0.2)"], Confirmed: ["#4a9eff", "rgba(74,158,255,0.2)"], Done: ["#22d37a", "rgba(34,211,122,0.2)"], Cancelled: ["#ff4757", "rgba(255,71,87,0.2)"] };
+    const [c, bg] = map[status] || ["#6b6b88", "rgba(255,255,255,0.1)"];
+    return { display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 14px", borderRadius: 20, fontSize: 12, fontWeight: 700, color: c, background: bg, backdropFilter: "blur(10px)", border: `1px solid ${c}40` };
   },
 };
 
@@ -1041,11 +1081,13 @@ function Toast() {
   _setToast = setT;
   useEffect(() => { if (t) { const id = setTimeout(() => setT(null), 3200); return () => clearTimeout(id); } }, [t]);
   if (!t) return null;
-  const colors = { success: G.success, error: G.danger, info: G.info };
+  const colors = { success: "#22d37a", error: "#ff4757", info: "#4a9eff" };
+  const bgGradient = { success: "rgba(34,211,122,0.9)", error: "rgba(255,71,87,0.9)", info: "rgba(74,158,255,0.9)" };
+  const borderColor = colors[t.type];
   return (
-    <div style={{ position: "fixed", bottom: 28, right: 28, zIndex: 9999, animation: "toastIn .35s ease", display: "flex", alignItems: "center", gap: 12, background: G.card, border: `1.5px solid ${colors[t.type] || G.success}33`, borderRadius: 14, padding: "14px 20px", boxShadow: "0 8px 40px rgba(0,0,0,0.5)", maxWidth: 340 }}>
-      <span style={{ fontSize: 18 }}>{t.type === "success" ? "✓" : t.type === "error" ? "✕" : "ℹ"}</span>
-      <span style={{ fontSize: 14, fontWeight: 500, color: G.text }}>{t.msg}</span>
+    <div style={{ position: "fixed", bottom: 28, right: 28, zIndex: 9999, animation: "toastIn .35s cubic-bezier(0.34, 1.56, 0.64, 1)", display: "flex", alignItems: "center", gap: 12, background: `linear-gradient(135deg, ${bgGradient[t.type] || "#22d37a"} 0%, ${bgGradient[t.type] || "#22d37a"}80 100%)`, border: `1.5px solid ${borderColor}`, borderRadius: 14, padding: "14px 20px", boxShadow: `0 12px 40px ${borderColor}40, 0 0 20px ${borderColor}20, inset 0 1px 1px rgba(255,255,255,0.3)`, maxWidth: 340, backdropFilter: "blur(20px)" }}>
+      <span style={{ fontSize: 20, animation: "glow .6s ease" }}>{t.type === "success" ? "✓" : t.type === "error" ? "✕" : "ℹ"}</span>
+      <span style={{ fontSize: 14, fontWeight: 600, color: "#fff", letterSpacing: 0.3 }}>{t.msg}</span>
     </div>
   );
 }
@@ -1054,19 +1096,10 @@ function Toast() {
 function Nav({ page, user, onNav, onLogout, lang, setLang, theme, setTheme }) {
   const t = LANGUAGES[lang];
   const [langOpen, setLangOpen] = useState(false);
-  const [dateTime, setDateTime] = useState(new Date());
   const themeColors = getTheme(theme);
 
-  useEffect(() => {
-    const timer = setInterval(() => setDateTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const formattedDate = dateTime.toLocaleDateString("en-IN", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-  const formattedTime = dateTime.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
-
   return (
-    <nav style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 40px", height: 70, background: theme === "dark" ? "rgba(5,5,10,0.95)" : "rgba(255,255,255,0.95)", backdropFilter: "blur(20px)", borderBottom: `2px solid ${themeColors.border}`, position: "sticky", top: 0, zIndex: 100, boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}>
+    <nav style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 40px", height: 70, background: "linear-gradient(135deg, #0052ff 0%, #0066ff 25%, #ff6b35 75%, #ff8c5a 100%)", backdropFilter: "blur(20px)", borderBottom: `2px solid rgba(255,255,255,0.2)`, position: "sticky", top: 0, zIndex: 100, boxShadow: `0 4px 20px rgba(0,0,0,0.3)` }}>
       {/* Logo */}
       <div 
         style={{ 
@@ -1084,74 +1117,41 @@ function Nav({ page, user, onNav, onLogout, lang, setLang, theme, setTheme }) {
           width: 44,
           height: 44,
           borderRadius: 12,
-          background: `linear-gradient(135deg, ${themeColors.accent} 0%, #ff8c42 100%)`,
+          background: `linear-gradient(135deg, #ffffff 0%, #ffff99 100%)`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           fontSize: 24,
           fontWeight: 900,
           color: "#fff",
-          boxShadow: `0 4px 16px ${themeColors.accentGlow}`
+          boxShadow: `0 8px 20px rgba(0,102,255,0.4), 0 0 16px rgba(255,107,53,0.2)`,
+          animation: "float 4s ease-in-out infinite"
         }}>
           🔧
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <div style={{ fontFamily: themeColors.font, fontSize: 20, fontWeight: 900, letterSpacing: -0.5, background: `linear-gradient(135deg, ${themeColors.accent} 0%, #ff8c42 100%)`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
-            ServiGo
+          <div style={{ fontFamily: themeColors.font, fontSize: 20, fontWeight: 900, letterSpacing: -0.5, color: "#ffffff", textShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>
+            FixQuick
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ fontSize: 9, color: themeColors.muted, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>Services</div>
-            <div style={{ fontSize: 8, color: themeColors.muted, fontWeight: 600, display: "flex", alignItems: "center", gap: 4, padding: "2px 6px", background: themeColors.accentDim, borderRadius: 4 }}>
-              📅 <span>{formattedDate}</span>
-            </div>
-            <div style={{ fontSize: 8, color: themeColors.accent, fontWeight: 700, display: "flex", alignItems: "center", gap: 4, padding: "2px 6px", background: `${themeColors.accent}20`, borderRadius: 4, minWidth: "fit-content" }}>
-              🕐 <span style={{ fontFamily: "monospace", letterSpacing: "0.5px" }}>{formattedTime}</span>
-            </div>
+            <div style={{ fontSize: 9, color: "#ffffff", fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, textShadow: "0 1px 4px rgba(0,0,0,0.2)" }}>Services</div>
           </div>
         </div>
-        {user?.isAdmin && <span style={{ marginLeft: 8, fontSize: 10, background: themeColors.accent, color: "#fff", padding: "3px 10px", borderRadius: 6, fontFamily: themeColors.body, letterSpacing: .5, fontWeight: 700 }}>{t.admin}</span>}
+        {user?.isAdmin && <span style={{ marginLeft: 8, fontSize: 10, background: "#ffffff", color: "#0066ff", padding: "3px 10px", borderRadius: 6, fontFamily: themeColors.body, letterSpacing: .5, fontWeight: 700 }}>{t.admin}</span>}
       </div>
 
       {/* Right side menu */}
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        {/* Theme Toggle */}
-        <button 
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          style={{
-            background: themeColors.accentDim,
-            border: `1px solid ${themeColors.accent}`,
-            color: themeColors.accent,
-            borderRadius: 8,
-            padding: "8px 16px",
-            fontSize: 14,
-            fontWeight: 600,
-            cursor: "pointer",
-            transition: "all .3s ease",
-            display: "flex",
-            alignItems: "center",
-            gap: 8
-          }}
-          onMouseEnter={e => {
-            e.currentTarget.style.background = themeColors.accent;
-            e.currentTarget.style.color = "#fff";
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.background = themeColors.accentDim;
-            e.currentTarget.style.color = themeColors.accent;
-          }}
-        >
-          {theme === "dark" ? "🌙 Day" : "☀️ Night"}
-        </button>
 
         {/* Language Selector */}
         <div style={{ position: "relative" }}>
-          <button style={{ ...s.btn("ghost", "sm"), color: themeColors.text, fontSize: 12, fontWeight: 600 }} onClick={() => setLangOpen(!langOpen)}>
+          <button style={{ fontSize: 12, fontWeight: 700, background: "#ffffff", color: "#0066ff", padding: "10px 16px", border: "none", borderRadius: 8, cursor: "pointer", boxShadow: `0 4px 12px rgba(0,0,0,0.2)`, transition: "all .3s ease" }} onClick={() => setLangOpen(!langOpen)}>
             🌐 {t.name.split(" ")[0]}
           </button>
           {langOpen && (
-            <div style={{ position: "absolute", top: 45, right: 0, background: themeColors.card, border: `1px solid ${themeColors.border}`, borderRadius: 12, minWidth: 120, zIndex: 1000, overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.1)" }}>
+            <div style={{ position: "absolute", top: 45, right: 0, background: "rgba(255,255,255,0.95)", border: `1.5px solid #0066ff`, borderRadius: 12, minWidth: 140, zIndex: 1000, overflow: "hidden", boxShadow: `0 12px 40px rgba(0,0,0,0.3)`, backdropFilter: "blur(20px)" }}>
               {Object.entries(LANGUAGES).map(([code, lang]) => (
-                <div key={code} onClick={() => { setLang(code); setLangOpen(false); }} style={{ padding: "12px 16px", cursor: "pointer", fontSize: 13, color: lang === t ? themeColors.accent : themeColors.muted, background: lang === t ? themeColors.accentDim : "transparent", transition: "all .2s", borderBottom: code !== Object.keys(LANGUAGES).pop() ? `1px solid ${themeColors.border}` : "none", fontWeight: 600 }}>
+                <div key={code} onClick={() => { setLang(code); setLangOpen(false); }} style={{ padding: "12px 16px", cursor: "pointer", fontSize: 13, color: lang === t ? "#0066ff" : "#333333", background: lang === t ? "rgba(0,102,255,0.1)" : "transparent", transition: "all .2s", borderBottom: code !== Object.keys(LANGUAGES).pop() ? `1px solid rgba(0,102,255,0.1)` : "none", fontWeight: lang === t ? 700 : 600, borderLeft: lang === t ? `3px solid #0066ff` : "3px solid transparent" }}>
                   {lang.name}
                 </div>
               ))}
@@ -1160,16 +1160,16 @@ function Nav({ page, user, onNav, onLogout, lang, setLang, theme, setTheme }) {
         </div>
 
         {!user && <>
-          <button className="nav-button" style={{...s.btn("ghost", "sm"), color: themeColors.text}} onClick={() => onNav("login")}>{t.login}</button>
-          <button className="nav-button" style={{ ...s.btn("primary", "sm"), boxShadow: `0 4px 20px ${themeColors.accentGlow}`, fontWeight: 700 }} onClick={() => onNav("register")}>{t.signUp} →</button>
+          <button className="nav-button" style={{ fontSize: 13, fontWeight: 700, background: "#ffffff", color: "#0066ff", padding: "10px 16px", border: "none", borderRadius: 8, cursor: "pointer", boxShadow: `0 4px 12px rgba(0,0,0,0.2)`, transition: "all .3s ease" }} onClick={() => onNav("login")}>{t.login}</button>
+          <button className="nav-button" style={{ fontSize: 13, fontWeight: 700, background: "#ff6b35", color: "#ffffff", padding: "10px 20px", border: "none", borderRadius: 8, cursor: "pointer", boxShadow: `0 4px 12px rgba(0,0,0,0.2)`, transition: "all .3s ease" }} onClick={() => onNav("register")}>{t.signUp} →</button>
         </>}
         {user && !user.isAdmin && <>
-          <span style={{ fontSize: 12, color: themeColors.muted, fontWeight: 600, padding: "0 12px", borderLeft: `1px solid ${themeColors.border}`, borderRight: `1px solid ${themeColors.border}` }}>👤 {user.fname}</span>
-          <button style={{...s.btn("ghost", "sm"), fontWeight: 700, color: themeColors.text}} onClick={onLogout}>{t.logout}</button>
+          <span style={{ fontSize: 12, color: "#ffffff", fontWeight: 600, padding: "0 12px", borderLeft: `1px solid rgba(255,255,255,0.3)`, borderRight: `1px solid rgba(255,255,255,0.3)` }}>👤 {user.fname}</span>
+          <button style={{ fontSize: 13, fontWeight: 700, background: "#ffffff", color: "#0066ff", padding: "10px 16px", border: "none", borderRadius: 8, cursor: "pointer", boxShadow: `0 4px 12px rgba(0,0,0,0.2)`, transition: "all .3s ease" }} onClick={onLogout}>{t.logout}</button>
         </>}
         {user?.isAdmin && <>
-          <button style={{...s.btn("ghost", "sm"), fontWeight: 700, color: themeColors.accent, fontSize: 14}} onClick={() => onNav("admin")} title="Admin Panel">🛡️ Admin</button>
-          <button style={{...s.btn("ghost", "sm"), fontWeight: 700, color: themeColors.accent}} onClick={onLogout}>{t.logout}</button>
+          <button style={{ fontSize: 13, fontWeight: 700, background: "transparent", color: "#ffffff", padding: "10px 16px", border: "2px solid #ffffff", borderRadius: 8, cursor: "pointer", transition: "all .3s ease" }} onClick={() => onNav("admin")} title="Admin Panel">🛡️ Admin</button>
+          <button style={{ fontSize: 13, fontWeight: 700, background: "#ffffff", color: "#0066ff", padding: "10px 16px", border: "none", borderRadius: 8, cursor: "pointer", boxShadow: `0 4px 12px rgba(0,0,0,0.2)`, transition: "all .3s ease" }} onClick={onLogout}>{t.logout}</button>
         </>}
       </div>
     </nav>
@@ -1177,7 +1177,7 @@ function Nav({ page, user, onNav, onLogout, lang, setLang, theme, setTheme }) {
 }
 
 // ─── HOME PAGE ────────────────────────────────────────────────────────────────
-function HomePage({ services, onNav, lang, theme }) {
+function HomePage({ services, reviews = [], onNav, lang, theme }) {
   const [hovered, setHovered] = useState(null);
   const themeColors = getTheme(theme);
 
@@ -1188,31 +1188,35 @@ function HomePage({ services, onNav, lang, theme }) {
   ];
 
   return (
-    <div style={{ background: themeColors.bg, minHeight: "100vh", color: themeColors.text }}>
+    <div style={{ background: "linear-gradient(135deg, #0052ff 0%, #0066ff 25%, #ff6b35 75%, #ff8c5a 100%)", minHeight: "100vh", color: "#ffffff" }}>
       {/* ══════ HERO SECTION ══════ */}
       <div style={{ 
         position: "relative", 
         overflow: "hidden", 
         padding: "120px 40px 100px",
         textAlign: "center",
-        background: `linear-gradient(135deg, ${themeColors.bg} 0%, ${themeColors.surface}20 100%)`
+        background: "transparent"
       }} className="hero">
-        {/* Decorative elements */}
-        <div style={{ position: "absolute", inset: 0, background: `radial-gradient(ellipse 80% 60% at 50% 0%, ${themeColors.accentGlow} 0%, transparent 70%)`, pointerEvents: "none", opacity: 0.6 }} />
+        {/* Animated Background Elements */}
+        <div style={{ position: "absolute", top: "-50%", right: "-20%", width: "500px", height: "500px", background: "radial-gradient(circle, rgba(0,102,255,0.2) 0%, transparent 70%)", filter: "blur(40px)", animation: "float 20s ease-in-out infinite" }} />
+        <div style={{ position: "absolute", bottom: "-30%", left: "-10%", width: "400px", height: "400px", background: "radial-gradient(circle, rgba(255,107,53,0.15) 0%, transparent 70%)", filter: "blur(40px)", animation: "float 15s ease-in-out infinite reverse" }} />
         
         {/* Logo Icon */}
         <div style={{
-          width: 100,
-          height: 100,
-          borderRadius: 20,
-          background: `linear-gradient(135deg, ${themeColors.accent} 0%, #ff8c42 100%)`,
+          width: 120,
+          height: 120,
+          borderRadius: 24,
+          background: `linear-gradient(135deg, ${themeColors.primary} 0%, ${themeColors.accent} 100%)`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: 60,
+          fontSize: 70,
           margin: "0 auto 40px",
-          boxShadow: `0 20px 60px ${themeColors.accentGlow}`,
-          animation: "fadeUp .5s ease"
+          boxShadow: `0 20px 60px rgba(0,102,255,0.4), 0 0 40px rgba(255,107,53,0.2)`,
+          animation: "float 6s ease-in-out infinite",
+          border: "2px solid rgba(255,255,255,0.2)",
+          position: "relative",
+          zIndex: 1
         }}>
           🔧
         </div>
@@ -1225,10 +1229,11 @@ function HomePage({ services, onNav, lang, theme }) {
           lineHeight: 1.1,
           letterSpacing: -2,
           marginBottom: 16,
-          color: themeColors.text,
-          animation: "fadeUp .5s .1s ease both"
+          color: "#ffffff",
+          animation: "fadeUp .5s .1s ease both",
+          textShadow: "0 4px 16px rgba(0,0,0,0.3)"
         }}>
-          SERVIGO
+          FIXQUICK
         </h1>
 
         {/* Tagline */}
@@ -1236,9 +1241,10 @@ function HomePage({ services, onNav, lang, theme }) {
           fontFamily: themeColors.body,
           fontSize: "clamp(1.2rem, 3vw, 1.8rem)",
           fontWeight: 600,
-          color: themeColors.muted,
+          color: "#ffffff",
           marginBottom: 16,
-          animation: "fadeUp .5s .2s ease both"
+          animation: "fadeUp .5s .2s ease both",
+          textShadow: "0 2px 8px rgba(0,0,0,0.2)"
         }}>
           Your Ultimate Service Marketplace
         </p>
@@ -1246,11 +1252,12 @@ function HomePage({ services, onNav, lang, theme }) {
         {/* Subtitle */}
         <p style={{
           fontSize: 16,
-          color: themeColors.muted,
+          color: "rgba(255,255,255,0.95)",
           maxWidth: 500,
           margin: "0 auto 60px",
           lineHeight: 1.6,
-          animation: "fadeUp .5s .3s ease both"
+          animation: "fadeUp .5s .3s ease both",
+          textShadow: "0 2px 6px rgba(0,0,0,0.2)"
         }}>
           Shop Smart. Find Trusted Professionals. Support Local Services.
         </p>
@@ -1334,25 +1341,26 @@ function HomePage({ services, onNav, lang, theme }) {
           animation: "fadeUp .5s .5s ease both"
         }}>
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontFamily: themeColors.font, fontSize: 32, fontWeight: 900, color: themeColors.accent }}>50K+</div>
-            <div style={{ fontSize: 12, color: themeColors.muted, marginTop: 8, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700 }}>Happy Customers</div>
+            <div style={{ fontFamily: themeColors.font, fontSize: 32, fontWeight: 900, color: "#ffff00", textShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>50K+</div>
+            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.9)", marginTop: 8, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, textShadow: "0 1px 4px rgba(0,0,0,0.2)" }}>Happy Customers</div>
           </div>
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontFamily: themeColors.font, fontSize: 32, fontWeight: 900, color: themeColors.accent }}>10K+</div>
-            <div style={{ fontSize: 12, color: themeColors.muted, marginTop: 8, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700 }}>Professionals</div>
+            <div style={{ fontFamily: themeColors.font, fontSize: 32, fontWeight: 900, color: "#ffff00", textShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>10K+</div>
+            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.9)", marginTop: 8, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, textShadow: "0 1px 4px rgba(0,0,0,0.2)" }}>Professionals</div>
           </div>
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontFamily: themeColors.font, fontSize: 32, fontWeight: 900, color: themeColors.accent }}>4.9★</div>
-            <div style={{ fontSize: 12, color: themeColors.muted, marginTop: 8, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700 }}>Top Rated</div>
+            <div style={{ fontFamily: themeColors.font, fontSize: 32, fontWeight: 900, color: "#ffff00", textShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>4.9★</div>
+            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.9)", marginTop: 8, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, textShadow: "0 1px 4px rgba(0,0,0,0.2)" }}>Top Rated</div>
           </div>
         </div>
       </div>
 
-      {/* ══════ WHY CHOOSE SERVIGO ══════ */}
+      {/* ══════ WHY CHOOSE FIXQUICK ══════ */}
       <div style={{
         padding: "100px 40px",
         maxWidth: 1200,
-        margin: "0 auto"
+        margin: "0 auto",
+        background: "linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%)"
       }}>
         <h2 style={{
           fontFamily: themeColors.font,
@@ -1361,9 +1369,10 @@ function HomePage({ services, onNav, lang, theme }) {
           textAlign: "center",
           marginBottom: 60,
           letterSpacing: -1,
-          color: themeColors.text
+          color: "#ffffff",
+          textShadow: "0 4px 12px rgba(0,0,0,0.3)"
         }}>
-          Why Choose SERVIGO?
+          Why Choose FIXQUICK?
         </h2>
 
         <div style={{
@@ -1378,13 +1387,14 @@ function HomePage({ services, onNav, lang, theme }) {
               onMouseLeave={() => setHovered(null)}
               style={{
                 padding: 32,
-                border: `2px solid ${hovered === i ? G.accent : G.border}`,
+                border: `2px solid ${hovered === i ? "#ffff00" : "rgba(255,255,255,0.2)"}`,
                 borderRadius: 16,
-                background: hovered === i ? `${G.accent}08` : "transparent",
+                background: hovered === i ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.05)",
                 transition: "all .3s ease",
                 cursor: "pointer",
                 transform: hovered === i ? "translateY(-8px)" : "translateY(0)",
-                animation: `fadeUp .5s ${i * 0.1}s ease both`
+                animation: `fadeUp .5s ${i * 0.1}s ease both`,
+                backdropFilter: "blur(10px)"
               }}
             >
               <div style={{
@@ -1399,14 +1409,16 @@ function HomePage({ services, onNav, lang, theme }) {
                 fontSize: 20,
                 fontWeight: 800,
                 marginBottom: 12,
-                color: hovered === i ? themeColors.accent : themeColors.text
+                color: hovered === i ? "#ffff00" : "#ffffff",
+                textShadow: "0 2px 6px rgba(0,0,0,0.2)"
               }}>
                 {feature.title}
               </h3>
               <p style={{
                 fontSize: 15,
-                color: themeColors.muted,
-                lineHeight: 1.6
+                color: "rgba(255,255,255,0.85)",
+                lineHeight: 1.6,
+                textShadow: "0 1px 4px rgba(0,0,0,0.2)"
               }}>
                 {feature.desc}
               </p>
@@ -1418,8 +1430,7 @@ function HomePage({ services, onNav, lang, theme }) {
       {/* ══════ SERVICES GRID ══════ */}
       <div style={{
         padding: "80px 40px",
-        background:themeColors.bg,
-        backgroundImage: `linear-gradient(180deg, transparent 0%, ${themeColors.surface}30 100%)`,
+        background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.03) 100%)",
         maxWidth: 1200,
         margin: "0 auto"
       }} className="service-grid">
@@ -1430,17 +1441,19 @@ function HomePage({ services, onNav, lang, theme }) {
           textAlign: "center",
           marginBottom: 16,
           letterSpacing: -1,
-          color: themeColors.text
+          color: "#ffffff",
+          textShadow: "0 4px 12px rgba(0,0,0,0.3)"
         }}>
           Our Services
         </h2>
         <p style={{
-          color: themeColors.muted,
+          color: "rgba(255,255,255,0.9)",
           fontSize: 16,
           textAlign: "center",
           marginBottom: 60,
           maxWidth: 500,
-          margin: "0 auto 60px"
+          margin: "0 auto 60px",
+          textShadow: "0 2px 6px rgba(0,0,0,0.2)"
         }}>
           Choose from {services.length} professional services available in your area
         </p>
@@ -1458,12 +1471,14 @@ function HomePage({ services, onNav, lang, theme }) {
               onClick={() => onNav("register")}
               style={{
                 padding: 24,
-                border: `2px solid ${hovered === svc.id ? svc.color : themeColors.border}`,
-                borderRadius: 14,
-                background: hovered === svc.id ? `${svc.color}12` : themeColors.card,
+                border: `1.5px solid ${hovered === svc.id ? svc.color : "rgba(255,255,255,0.1)"}`,
+                borderRadius: 16,
+                background: hovered === svc.id ? `linear-gradient(135deg, ${svc.color}20 0%, ${svc.color}08 100%)` : "rgba(255,255,255,0.05)",
                 cursor: "pointer",
-                transition: "all .3s ease",
-                transform: hovered === svc.id ? "translateY(-6px) scale(1.02)" : "translateY(0)",
+                transition: "all .4s cubic-bezier(0.34, 1.56, 0.64, 1)",
+                transform: hovered === svc.id ? "translateY(-12px) scale(1.05)" : "translateY(0)",
+                backdropFilter: "blur(20px)",
+                boxShadow: hovered === svc.id ? `0 20px 40px ${svc.color}30, inset 0 1px 1px rgba(255,255,255,0.2)` : "0 8px 16px rgba(0,0,0,0.1), inset 0 1px 1px rgba(255,255,255,0.05)",
                 animation: `fadeUp .5s ${i * 0.05}s ease both`,
                 display: "flex",
                 flexDirection: "column",
@@ -1495,6 +1510,15 @@ function HomePage({ services, onNav, lang, theme }) {
               }}>
                 {svc.desc}
               </p>
+              
+              <div style={{ padding: "8px 0", marginBottom: 12 }}>
+                <ServiceRating 
+                  reviews={reviews.filter(r => (r.serviceId || r.service) === svc.name)} 
+                  serviceName={svc.name} 
+                  theme={themeColors} 
+                />
+              </div>
+
               <div style={{
                 fontSize: 14,
                 fontWeight: 800,
@@ -1508,20 +1532,64 @@ function HomePage({ services, onNav, lang, theme }) {
         </div>
       </div>
 
+      {/* ══════ TESTIMONIALS SLIDER ══════ */}
+      {reviews && reviews.length > 0 && (
+        <div style={{ padding: "80px 40px", position: "relative", overflow: "hidden", borderTop: `1px solid rgba(255,255,255,0.2)`, background: "linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%)" }}>
+          <div style={{ textAlign: "center", marginBottom: 50 }}>
+            <h2 style={{ fontFamily: themeColors.font, fontSize: 36, fontWeight: 900, color: "#ffffff", textShadow: "0 4px 12px rgba(0,0,0,0.3)" }}>Customer Feedback</h2>
+            <p style={{ color: "rgba(255,255,255,0.85)", maxWidth: 500, margin: "16px auto 0", textShadow: "0 2px 6px rgba(0,0,0,0.2)" }}>See what our recent users have to say about FixQuick services.</p>
+          </div>
+          
+          <div style={{ display: "flex", gap: "24px", overflowX: "auto", paddingBottom: "24px", scrollbarWidth: "thin", padding: "0 20px" }}>
+            {[...reviews].reverse().slice(0, 10).map((rev, i) => (
+              <div key={rev.id || i} style={{ 
+                minWidth: 320, 
+                maxWidth: 320, 
+                background: themeColors.card, 
+                padding: 24, 
+                borderRadius: 16, 
+                border: `1px solid ${themeColors.border}`,
+                boxShadow: `0 12px 30px rgba(0,0,0,0.1), inset 0 1px 1px rgba(255,255,255,0.05)`,
+                backdropFilter: "blur(20px)",
+                transition: "transform 0.3s ease",
+                animation: `fadeIn 0.5s ${i * 0.1}s ease both`,
+                flexShrink: 0
+              }}
+              onMouseEnter={e => e.currentTarget.style.transform = "translateY(-8px)"}
+              onMouseLeave={e => e.currentTarget.style.transform = "translateY(0)"}
+              >
+                <div style={{ display: "flex", gap: 4, color: "#ffb800", fontSize: 20, marginBottom: 12 }}>
+                  {"★".repeat(rev.rating)}{"☆".repeat(5 - rev.rating)}
+                </div>
+                <p style={{ fontSize: 14, color: themeColors.text, lineHeight: 1.6, fontStyle: "italic", marginBottom: 20 }}>
+                  "{rev.comment || "Great service, highly recommended!"}"
+                </p>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${themeColors.border}`, paddingTop: 16 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: themeColors.primary }}>{rev.serviceId || "Service"}</div>
+                  <div style={{ fontSize: 11, color: themeColors.muted }}>{new Date(rev.createdAt || Date.now()).toLocaleDateString()}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* ══════ FOOTER ══════ */}
       <footer style={{
         padding: "40px",
-        borderTop: `2px solid ${G.border}`,
+        borderTop: `1.5px solid rgba(255,255,255,0.2)`,
         textAlign: "center",
-        color: G.muted,
-        fontSize: 13
+        color: "rgba(255,255,255,0.8)",
+        fontSize: 13,
+        background: "linear-gradient(135deg, rgba(0,82,255,0.3) 0%, rgba(255,107,53,0.2) 100%)",
+        boxShadow: "0 -4px 16px rgba(0,0,0,0.2)"
       }}>
         <div style={{ marginBottom: 16 }}>
-          <span style={{ fontFamily: G.font, fontSize: 18, fontWeight: 900 }}>
-            <span style={{ color: G.accent }}>SERVI</span><span style={{ color: G.text }}>GO</span>
+          <span style={{ fontFamily: G.font, fontSize: 18, fontWeight: 900, color: "#ffffff", textShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>
+            FIXQUICK
           </span>
         </div>
-        <div>© 2026 ServiGo. Your Ultimate Service Marketplace. All rights reserved.</div>
+        <div>© 2026 FixQuick. Your Ultimate Service Marketplace. All rights reserved.</div>
       </footer>
     </div>
   );
@@ -1542,7 +1610,7 @@ function Input({ label, type = "text", value, onChange, placeholder, rows, optio
   );
   return (
     <div style={{ marginBottom: 18 }}>
-      {label && <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: themeColors.muted, marginBottom: 7, textTransform: "uppercase", letterSpacing: .5 }}>{label}{required && <span style={{ color: themeColors.accent }}> *</span>}</label>}
+      {label && <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0052ff", marginBottom: 7, textTransform: "uppercase", letterSpacing: .5 }}>{label}{required && <span style={{ color: "#ff5500" }}> *</span>}</label>}
       {el}
     </div>
   );
@@ -1591,21 +1659,21 @@ function LoginPage({ users, onLogin, onNav, lang, theme }) {
   };
 
   return (
-    <div style={{ minHeight: "calc(100vh - 64px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: themeColors.bg, backgroundImage: `radial-gradient(ellipse 60% 40% at 50% 0%, ${themeColors.accentGlow} 0%, transparent 60%)` }}>
-      <div style={{ background: themeColors.card, border: `1px solid ${themeColors.border}`, padding: "44px 40px", width: "100%", maxWidth: 440, borderRadius: 16, boxShadow: "0 20px 80px rgba(0,0,0,0.1)", animation: "fadeUp .4s ease" }}>
-        <h2 style={{ fontFamily: themeColors.font, fontSize: 28, fontWeight: 800, letterSpacing: -1, marginBottom: 4, color: themeColors.text }}>{t.welcome}</h2>
-        <p style={{ color: themeColors.muted, fontSize: 14, marginBottom: 28 }}>Login to manage your bookings</p>
+    <div style={{ minHeight: "calc(100vh - 64px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "linear-gradient(135deg, #0052ff 0%, #0066ff 25%, #ff6b35 75%, #ff8c5a 100%)" }}>
+      <div style={{ background: `linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.1) 100%)`, border: `1.5px solid rgba(255,255,255,0.3)`, padding: "44px 40px", width: "100%", maxWidth: 440, borderRadius: 20, backdropFilter: "blur(10px)", boxShadow: `0 8px 32px rgba(0,0,0,0.3), inset 0 1px 1px rgba(255,255,255,0.3)`, animation: "fadeUp .5s cubic-bezier(0.34, 1.56, 0.64, 1)" }}>
+        <h2 style={{ fontFamily: themeColors.font, fontSize: 28, fontWeight: 800, letterSpacing: -1, marginBottom: 4, color: "#ffffff", textShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>{t.welcome}</h2>
+        <p style={{ color: "rgba(255,255,255,0.9)", fontSize: 14, marginBottom: 28, textShadow: "0 1px 4px rgba(0,0,0,0.2)" }}>Login to manage your bookings</p>
         {/* Tab */}
         <div style={{ display: "flex", background: themeColors.surface, borderRadius: 10, padding: 4, gap: 4, marginBottom: 26 }}>
           {["user", "admin"].map(tb => (
-            <button key={tb} onClick={() => setTab(tb)} style={{ flex: 1, padding: "9px", borderRadius: 7, border: "none", cursor: "pointer", fontWeight: 700, fontSize: 13, fontFamily: themeColors.body, transition: "all .2s", background: tab === tb ? themeColors.accent : "transparent", color: tab === tb ? "#fff" : themeColors.muted, boxShadow: tab === tb ? `0 2px 12px ${themeColors.accentGlow}` : "none" }}>{tb.charAt(0).toUpperCase() + tb.slice(1)}</button>
+            <button key={tb} onClick={() => setTab(tb)} style={{ flex: 1, padding: "9px", borderRadius: 7, border: tb === tab ? `1.5px solid ${themeColors.primary}` : "none", cursor: "pointer", fontWeight: 700, fontSize: 13, fontFamily: themeColors.body, transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)", background: tab === tb ? `linear-gradient(135deg, ${themeColors.primary}, ${themeColors.accent})` : "transparent", color: tab === tb ? "#fff" : themeColors.muted, boxShadow: tab === tb ? `0 4px 16px rgba(0,102,255,0.3), inset 0 1px 1px rgba(255,255,255,0.3)` : "none" }}>{tb.charAt(0).toUpperCase() + tb.slice(1)}</button>
           ))}
         </div>
 
         {tab === "user" ? (
           <>
-            <button onClick={handleGoogleSignIn} disabled={loading} style={{ background: "#fff", color: "#000", border: "none", borderRadius: 10, padding: "12px", fontSize: 15, fontWeight: 700, cursor: "pointer", width: "100%", boxShadow: `0 4px 20px rgba(0,0,0,0.12)`, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
-              <img src="https://www.svgrepo.com/show/355037/google.svg" alt="Google" style={{ width: 18, height: 18 }} />
+            <button onClick={handleGoogleSignIn} disabled={loading} style={{ background: `linear-gradient(135deg, ${themeColors.primary}, ${themeColors.accent})`, color: "#fff", border: `1.5px solid rgba(255,255,255,0.3)`, borderRadius: 10, padding: "12px", fontSize: 15, fontWeight: 700, cursor: "pointer", width: "100%", boxShadow: `0 4px 20px rgba(0,102,255,0.4), inset 0 1px 1px rgba(255,255,255,0.3)`, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, opacity: loading ? 0.7 : 1 }}>
+              <img src="https://www.svgrepo.com/show/355037/google.svg" alt="Google" style={{ width: 18, height: 18, filter: "brightness(0) invert(1)" }} />
               {loading ? "Signing in..." : "Sign in with Google"}
             </button>
             <p style={{ textAlign: "center", marginTop: 20, fontSize: 13, color: themeColors.muted }}>{t.newUser} <span style={{ color: themeColors.accent, cursor: "pointer", fontWeight: 600 }} onClick={() => onNav("register")}>{t.signUp}</span></p>
@@ -1613,9 +1681,9 @@ function LoginPage({ users, onLogin, onNav, lang, theme }) {
           </>
         ) : (
           <>
-            <Input label={t.email} type="email" value={adminEmail} onChange={setAdminEmail} placeholder="admin@servigo.in" required theme={theme} />
-            <Input label={t.password} type="password" value={adminPass} onChange={setAdminPass} placeholder="••••••••" required theme={theme} />
-            <button onClick={handleAdminLogin} disabled={loading} style={{ background: themeColors.accent, color: "#fff", border: "none", borderRadius: 10, padding: "14px", fontSize: 15, fontWeight: 700, cursor: "pointer", width: "100%", boxShadow: `0 4px 20px ${themeColors.accentGlow}`, opacity: loading ? .7 : 1 }}>
+            <Input label={t.email} type="email" value={adminEmail} onChange={setAdminEmail} placeholder=" " required theme={theme} />
+            <Input label={t.password} type="password" value={adminPass} onChange={setAdminPass} placeholder=" " required theme={theme} />
+            <button onClick={handleAdminLogin} disabled={loading} style={{ background: `linear-gradient(135deg, ${themeColors.primary}, ${themeColors.accent})`, color: "#fff", border: `1.5px solid rgba(255,255,255,0.3)`, borderRadius: 10, padding: "14px", fontSize: 15, fontWeight: 700, cursor: "pointer", width: "100%", boxShadow: `0 4px 20px rgba(0,102,255,0.4), inset 0 1px 1px rgba(255,255,255,0.3)`, opacity: loading ? .7 : 1 }}>
               {loading ? "Logging in..." : t.login + " →"}
             </button>
           </>
@@ -1649,36 +1717,36 @@ function RegisterPage({ onRegister, onNav, lang, theme }) {
   };
 
   return (
-    <div style={{ minHeight: "calc(100vh - 64px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: themeColors.bg, backgroundImage: `radial-gradient(ellipse 60% 40% at 50% 0%, ${themeColors.accentGlow} 0%, transparent 60%)` }}>
-      <div style={{ background: themeColors.card, border: `1px solid ${themeColors.border}`, padding: "44px 40px", width: "100%", maxWidth: 500, borderRadius: 16, boxShadow: "0 20px 80px rgba(0,0,0,0.1)", animation: "fadeUp .4s ease" }}>
-        <h2 style={{ fontFamily: themeColors.font, fontSize: 28, fontWeight: 800, letterSpacing: -1, marginBottom: 4, color: themeColors.text }}>{t.createAccount}</h2>
-        <p style={{ color: themeColors.muted, fontSize: 14, marginBottom: 28 }}>Join ServiGo — book any service in minutes</p>
+    <div style={{ minHeight: "calc(100vh - 64px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "linear-gradient(135deg, #0052ff 0%, #0066ff 25%, #ff6b35 75%, #ff8c5a 100%)" }}>
+      <div style={{ background: `linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.1) 100%)`, border: `1.5px solid rgba(255,255,255,0.3)`, padding: "44px 40px", width: "100%", maxWidth: 500, borderRadius: 20, backdropFilter: "blur(10px)", boxShadow: `0 8px 32px rgba(0,0,0,0.3), inset 0 1px 1px rgba(255,255,255,0.3)`, animation: "fadeUp .5s cubic-bezier(0.34, 1.56, 0.64, 1)" }}>
+        <h2 style={{ fontFamily: themeColors.font, fontSize: 28, fontWeight: 800, letterSpacing: -1, marginBottom: 4, color: "#ffffff", textShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>{t.createAccount}</h2>
+        <p style={{ color: "rgba(255,255,255,0.9)", fontSize: 14, marginBottom: 28, textShadow: "0 1px 4px rgba(0,0,0,0.2)" }}>Join FixQuick — book any service in minutes</p>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }} className="input-grid">
-          <Input label={t.firstName} value={f.fname} onChange={set("fname")} placeholder="Ravi" required theme={theme} />
-          <Input label={t.lastName} value={f.lname} onChange={set("lname")} placeholder="Kumar" required theme={theme} />
+          <Input label={t.firstName} value={f.fname} onChange={set("fname")} placeholder="" required theme={theme} />
+          <Input label={t.lastName} value={f.lname} onChange={set("lname")} placeholder="" required theme={theme} />
         </div>
-        <Input label={t.email} type="email" value={f.email} onChange={set("email")} placeholder="you@example.com" required theme={theme} />
-        <Input label={t.mobileNumber} type="tel" value={f.mobile} onChange={set("mobile")} placeholder="10-digit number" required theme={theme} />
-        <Input label={t.fullAddress} value={f.address} onChange={set("address")} placeholder="Street & Area" required theme={theme} />
+        <Input label={t.email} type="email" value={f.email} onChange={set("email")} placeholder="" required theme={theme} />
+        <Input label={t.mobileNumber} type="tel" value={f.mobile} onChange={set("mobile")} placeholder="" required theme={theme} />
+        <Input label={t.fullAddress} value={f.address} onChange={set("address")} placeholder="" required theme={theme} />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }} className="input-grid">
           <div style={{ marginBottom: 0 }}>
-            <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 8, color: themeColors.text }}>{t.selectState} <span style={{ color: themeColors.danger }}>*</span></label>
+            <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 8, color: "#0052ff", textTransform: "uppercase", letterSpacing: 0.5 }}>{t.selectState} <span style={{ color: "#ff5500" }}>*</span></label>
             <select value={f.state} onChange={(e) => handleStateChange(e.target.value)} style={{ width: "100%", padding: "11px 12px", borderRadius: 8, border: `1px solid ${themeColors.border}`, background: themeColors.card, color: themeColors.text, fontSize: 13, fontFamily: themeColors.body, transition: "all .2s", outline: "none", cursor: "pointer" }} onFocus={(e) => e.target.style.borderColor = themeColors.accent} onBlur={(e) => e.target.style.borderColor = themeColors.border}>
               <option value="">-- {t.selectState} --</option>
               {states.map(state => <option key={state} value={state}>{state}</option>)}
             </select>
           </div>
           <div style={{ marginBottom: 0 }}>
-            <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 8, color: themeColors.text }}>{t.selectCity} <span style={{ color: themeColors.danger }}>*</span></label>
+            <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 8, color: "#0052ff", textTransform: "uppercase", letterSpacing: 0.5 }}>{t.selectCity} <span style={{ color: "#ff5500" }}>*</span></label>
             <select value={f.city} onChange={(e) => set("city")(e.target.value)} disabled={!f.state} style={{ width: "100%", padding: "11px 12px", borderRadius: 8, border: `1px solid ${themeColors.border}`, background: !f.state ? themeColors.surface : themeColors.card, color: !f.state ? themeColors.muted : themeColors.text, fontSize: 13, fontFamily: themeColors.body, transition: "all .2s", outline: "none", cursor: f.state ? "pointer" : "not-allowed", opacity: !f.state ? 0.5 : 1 }} onFocus={(e) => f.state && (e.target.style.borderColor = themeColors.accent)} onBlur={(e) => e.target.style.borderColor = themeColors.border}>
               <option value="">-- {t.selectCity} --</option>
               {cities.map(city => <option key={city} value={city}>{city}</option>)}
             </select>
           </div>
         </div>
-        <Input label="Pincode" value={f.pincode} onChange={set("pincode")} placeholder="400001" theme={theme} />
-        <Input label={t.password} type="password" value={f.password} onChange={set("password")} placeholder="Minimum 6 characters" required theme={theme} />
-        <button onClick={handle} disabled={loading} style={{ background: themeColors.accent, color: "#fff", border: "none", borderRadius: 10, padding: "14px", fontSize: 15, fontWeight: 700, cursor: "pointer", width: "100%", boxShadow: `0 4px 20px ${themeColors.accentGlow}`, opacity: loading ? .7 : 1 }}>
+        <Input label="Pincode" value={f.pincode} onChange={set("pincode")} placeholder="" theme={theme} />
+        <Input label={t.password} type="password" value={f.password} onChange={set("password")} placeholder="" required theme={theme} />
+        <button onClick={handle} disabled={loading} style={{ background: `linear-gradient(135deg, ${themeColors.primary}, ${themeColors.accent})`, color: "#fff", border: `1.5px solid rgba(255,255,255,0.3)`, borderRadius: 10, padding: "14px", fontSize: 15, fontWeight: 700, cursor: "pointer", width: "100%", boxShadow: `0 4px 20px rgba(0,102,255,0.4), inset 0 1px 1px rgba(255,255,255,0.3)`, opacity: loading ? .7 : 1 }}>
           {loading ? "Creating account..." : t.createAccount + " →"}
         </button>
         <p style={{ textAlign: "center", marginTop: 20, fontSize: 13, color: themeColors.muted }}>{t.alreadyHave} <span style={{ color: themeColors.accent, cursor: "pointer", fontWeight: 600 }} onClick={() => onNav("login")}>{t.login}</span></p>
@@ -1735,20 +1803,20 @@ function NotificationCenter({ notifications, onMarkRead, onDelete, onClearAll, l
     <div style={{ animation: "fadeIn .3s" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
         <div>
-          <h2 style={{ fontFamily: themeColors.font, fontSize: 26, fontWeight: 800, letterSpacing: -1, marginBottom: 4, color: themeColors.text }}>
+          <h2 style={{ fontFamily: themeColors.font, fontSize: 26, fontWeight: 800, letterSpacing: -1, marginBottom: 4, background: `linear-gradient(135deg, #0052ff 0%, #ff5500 100%)`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
             🔔 {t.notifications || "Notifications"}
           </h2>
           <p style={{ color: themeColors.muted, fontSize: 14 }}>
             {unreadCount > 0 ? `${unreadCount} unread notification${unreadCount > 1 ? "s" : ""}` : "All caught up!"}
           </p>
         </div>
-        {notifications.length > 0 && <button onClick={onClearAll} style={{ padding: "8px 14px", background: themeColors.danger, color: "#fff", border: "none", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer", transition: "all .2s" }} onMouseEnter={e => e.target.style.opacity = "0.8"} onMouseLeave={e => e.target.style.opacity = "1"}>
+        {notifications.length > 0 && <button onClick={onClearAll} style={{ padding: "8px 14px", background: `linear-gradient(135deg, rgba(255,71,87,0.9) 0%, rgba(255,20,20,0.9) 100%)`, color: "#fff", border: "1px solid rgba(255,71,87,0.5)", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)", boxShadow: "0 4px 12px rgba(255,71,87,0.25)" }} onMouseEnter={e => { e.target.style.transform = "translateY(-2px)"; e.target.style.boxShadow = "0 6px 20px rgba(255,71,87,0.4)"; }} onMouseLeave={e => { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = "0 4px 12px rgba(255,71,87,0.25)"; }}>
           🗑️ {t.clear || "Clear All"}
         </button>}
       </div>
 
       {notifications.length === 0 ? (
-        <div style={{ ...s.card(), padding: 40, textAlign: "center" }}>
+        <div style={{ background: "rgba(255,255,255,0.06)", border: `1.5px solid rgba(255,255,255,0.1)`, borderRadius: 16, padding: 40, textAlign: "center", backdropFilter: "blur(20px)", boxShadow: "0 8px 32px rgba(0,102,255,0.15), inset 0 1px 1px rgba(255,255,255,0.1)" }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>📭</div>
           <p style={{ fontSize: 14, color: themeColors.muted, marginBottom: 8 }}>{t.noNotifications || "No notifications yet"}</p>
           <p style={{ fontSize: 12, color: themeColors.muted }}>Check back later for updates on your bookings</p>
@@ -1765,16 +1833,19 @@ function NotificationCenter({ notifications, onMarkRead, onDelete, onClearAll, l
                 key={notif.id}
                 onClick={() => !notif.read && onMarkRead(notif.id)}
                 style={{
-                  ...s.card(),
                   padding: 16,
                   borderLeft: `4px solid ${statusColor}`,
-                  background: notif.read ? themeColors.card : `${statusColor}08`,
+                  background: notif.read ? "rgba(255,255,255,0.04)" : `linear-gradient(135deg, ${statusColor}15 0%, ${statusColor}05 100%)`,
+                  border: `1px solid ${notif.read ? "rgba(255,255,255,0.08)" : statusColor + "40"}`,
+                  borderRadius: 12,
                   cursor: "pointer",
-                  transition: "all .2s",
+                  transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)",
                   opacity: notif.read ? 0.7 : 1,
+                  backdropFilter: "blur(10px)",
+                  boxShadow: notif.read ? "0 2px 8px rgba(0,0,0,0.1)" : `0 4px 16px ${statusColor}20, inset 0 1px 1px rgba(255,255,255,0.1)`
                 }}
-                onMouseEnter={e => !notif.read && (e.currentTarget.style.background = `${statusColor}12`)}
-                onMouseLeave={e => (e.currentTarget.style.background = notif.read ? themeColors.card : `${statusColor}08`)}
+                onMouseEnter={e => { e.currentTarget.style.transform = "translateX(4px)"; if (!notif.read) e.currentTarget.style.boxShadow = `0 6px 20px ${statusColor}30, inset 0 1px 1px rgba(255,255,255,0.1)`; }}
+                onMouseLeave={e => { e.currentTarget.style.transform = "translateX(0)"; e.currentTarget.style.boxShadow = notif.read ? "0 2px 8px rgba(0,0,0,0.1)" : `0 4px 16px ${statusColor}20, inset 0 1px 1px rgba(255,255,255,0.1)`; }}
               >
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
                   {/* Status Badge (Advanced Level) */}
@@ -1859,7 +1930,7 @@ function NotificationCenter({ notifications, onMarkRead, onDelete, onClearAll, l
 }
 
 // ─── USER DASHBOARD ───────────────────────────────────────────────────────────
-function UserDashboard({ user, services, bookings, notifications, onBook, onDeleteUserBooking, onMarkNotificationRead, onDeleteNotification, onClearAllNotifications, onLogout, lang, theme }) {
+function UserDashboard({ user, services, bookings, notifications, reviews, onBook, onDeleteUserBooking, onMarkNotificationRead, onDeleteNotification, onClearAllNotifications, onLogout, onReviewSubmit, lang, theme }) {
   const themeColors = getTheme(theme);
   const t = LANGUAGES[lang];
   const [tab, setTab] = useState("book");
@@ -1886,40 +1957,42 @@ function UserDashboard({ user, services, bookings, notifications, onBook, onDele
   const sideItems = [
     { id: "book", icon: "🏠", label: t.bookService },
     { id: "mybookings", icon: "📋", label: t.myBookings },
+    { id: "reviews", icon: "⭐", label: t.reviews },
     { id: "notifications", icon: "🔔", label: t.notifications || "Notifications", badge: unreadCount },
     { id: "profile", icon: "👤", label: t.profile },
   ];
 
   return (
-    <div style={{ display: "flex", minHeight: "calc(100vh - 64px)" }} className="dashboard">
-      <aside style={{ width: 230, background: themeColors.surface, borderRight: `1px solid ${themeColors.border}`, padding: "28px 14px", flexShrink: 0, display: "flex", flexDirection: "column" }} className="sidebar">
-        <div style={{ padding: "12px 14px", marginBottom: 16 }}>
-          <div style={{ width: 44, height: 44, borderRadius: "50%", background: themeColors.accentDim, border: `2px solid ${themeColors.accent}44`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, marginBottom: 10, color: themeColors.text }}>
+    <div style={{ display: "flex", minHeight: "calc(100vh - 64px)", background: "linear-gradient(135deg, #0052ff 0%, #0066ff 25%, #ff6b35 75%, #ff8c5a 100%)" }} className="dashboard">
+      <aside style={{ width: 230, background: "rgba(0, 0, 0, 0.15)", backdropFilter: "blur(30px)", borderRight: `1.5px solid rgba(255,255,255,0.2)`, padding: "28px 14px", flexShrink: 0, display: "flex", flexDirection: "column", boxShadow: "inset 0 1px 1px rgba(255,255,255,0.1)" }} className="sidebar">
+        <div style={{ padding: "12px 14px", marginBottom: 16, background: "rgba(255, 255, 255, 0.1)", backdropFilter: "blur(10px)", borderRadius: 10, border: "1px solid rgba(255,255,255,0.3)", boxShadow: "inset 0 1px 1px rgba(255,255,255,0.2)" }}>
+          <div style={{ width: 44, height: 44, borderRadius: "50%", background: `linear-gradient(135deg, #ffffff 0%, #ffff99 100%)`, border: `2px solid rgba(255,255,255,0.6)`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, marginBottom: 10, color: "#0066ff", fontWeight: 700, boxShadow: "0 4px 15px rgba(255,255,255,0.3)" }}>
             {user.fname?.[0]}{user.lname?.[0]}
           </div>
-          <div style={{ fontWeight: 700, fontSize: 14, color: themeColors.text }}>{user.fname} {user.lname}</div>
-          <div style={{ fontSize: 12, color: themeColors.muted, marginTop: 2 }}>{user.email}</div>
+          <div style={{ fontWeight: 700, fontSize: 14, color: "#ffffff", textShadow: "0 1px 4px rgba(0,0,0,0.3)" }}>{user.fname} {user.lname}</div>
+          <div style={{ fontSize: 12, color: "rgba(255,255,255,0.85)", marginTop: 2, textShadow: "0 1px 3px rgba(0,0,0,0.2)" }}>{user.email}</div>
         </div>
         <div style={{ flex: 1 }}>
           {sideItems.map(item => (
             <div key={item.id} onClick={() => setTab(item.id)} style={{ position: "relative" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", borderRadius: 10, cursor: "pointer", fontSize: 14, fontWeight: 500, marginBottom: 4, background: tab === item.id ? themeColors.accentDim : "transparent", color: tab === item.id ? themeColors.accent : themeColors.muted, transition: "all .2s", borderLeft: tab === item.id ? `3px solid ${themeColors.accent}` : "3px solid transparent" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", borderRadius: 10, cursor: "pointer", fontSize: 14, fontWeight: 500, marginBottom: 4, background: tab === item.id ? "rgba(255,255,255,0.2)" : "transparent", color: tab === item.id ? "#ffff00" : "rgba(255,255,255,0.8)", transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)", borderLeft: tab === item.id ? `3px solid #ffffff` : "3px solid transparent", backdropFilter: tab === item.id ? "blur(10px)" : "none", boxShadow: tab === item.id ? "0 4px 12px rgba(255,255,255,0.2)" : "none", textShadow: "0 1px 3px rgba(0,0,0,0.2)" }}>
                 <span style={{ fontSize: 16 }}>{item.icon}</span> {item.label}
-                {item.badge && item.badge > 0 && <span style={{ marginLeft: "auto", background: themeColors.danger, color: "#fff", fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 10 }}>{item.badge}</span>}
+                {item.badge && item.badge > 0 && <span style={{ marginLeft: "auto", background: `#ffff00`, color: "#0066ff", fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 10, boxShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>{item.badge}</span>}
               </div>
             </div>
           ))}
         </div>
-        <div style={{ borderTop: `1px solid ${themeColors.border}`, paddingTop: 16, marginTop: 16 }}>
-          <div onClick={onLogout} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", borderRadius: 10, cursor: "pointer", fontSize: 14, color: themeColors.danger, transition: "all .2s" }}>
+        <div style={{ borderTop: `1px solid rgba(255,255,255,0.2)`, paddingTop: 16, marginTop: 16 }}>
+          <div onClick={onLogout} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", borderRadius: 10, cursor: "pointer", fontSize: 14, color: "#0066ff", fontWeight: 700, transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)", background: `#ffffff`, boxShadow: `0 4px 16px rgba(255,255,255,0.4)` }}>
             <span>🚪</span> {t.logout}
           </div>
         </div>
       </aside>
 
-      <main style={{ flex: 1, padding: 36, overflow: "auto", background: themeColors.bg, color: themeColors.text }} className="main-content">
+      <main style={{ flex: 1, padding: 36, overflow: "auto", background: "linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%)", color: "#ffffff", backdropFilter: "blur(10px)" }} className="main-content">
         {tab === "book" && <BookForm user={user} services={services} onBook={b => { onBook(b); setTab("mybookings"); }} lang={lang} theme={theme} />}
-        {tab === "mybookings" && <MyBookings bookings={myBookings} onDeleteBooking={handleDeleteMyBooking} showNotif={setDeletingNotif} lang={lang} theme={theme} />}
+        {tab === "mybookings" && <MyBookings bookings={myBookings} onDeleteBooking={handleDeleteMyBooking} showNotif={setDeletingNotif} onReviewSubmit={onReviewSubmit} lang={lang} theme={theme} />}
+        {tab === "reviews" && <ReviewsList reviews={reviews} services={services} lang={lang} theme={theme} onReviewSubmit={onReviewSubmit} />}
         {tab === "notifications" && <NotificationCenter notifications={myNotifications} onMarkRead={onMarkNotificationRead} onDelete={onDeleteNotification} onClearAll={onClearAllNotifications} lang={lang} theme={theme} bookings={bookings} />}
         {tab === "profile" && <ProfileView user={user} bookings={myBookings} lang={lang} theme={theme} />}
       </main>
@@ -1929,20 +2002,23 @@ function UserDashboard({ user, services, bookings, notifications, onBook, onDele
           position: "fixed",
           bottom: 24,
           right: 24,
-          background: themeColors.success,
+          background: `linear-gradient(135deg, rgba(34,211,122,0.9) 0%, rgba(0,180,102,0.9) 100%)`,
           color: "#fff",
           padding: "16px 24px",
           borderRadius: 12,
-          boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
+          border: "1px solid rgba(34,211,122,0.5)",
+          boxShadow: "0 12px 32px rgba(34,211,122,0.4), inset 0 1px 1px rgba(255,255,255,0.3)",
           fontSize: 14,
           fontWeight: 600,
           display: "flex",
           alignItems: "center",
           gap: 12,
           zIndex: 1000,
-          animation: "slideIn .3s ease"
+          animation: "slideIn .3s cubic-bezier(0.34, 1.56, 0.64, 1)",
+          backdropFilter: "blur(20px)",
+          letterSpacing: 0.3
         }}>
-          <span style={{ fontSize: 18 }}>✓</span>
+          <span style={{ fontSize: 18, animation: "glow .6s ease" }}>✓</span>
           {deletingNotif.message}
         </div>
       )}
@@ -1965,7 +2041,35 @@ function BookForm({ user, services, onBook, lang, theme }) {
     await new Promise(r => setTimeout(r, 700));
     const finalAmount = svc.base * f.days;
     const bookingDateTime = `${f.date} ${f.time} ${f.meridiem}`;
-    onBook({ id: uid(), userId: user.id, name: f.name, mobile: f.mobile, address: f.address, state: f.state, city: f.city, service: svc.name, serviceIcon: svc.icon, serviceColor: svc.color, datetime: bookingDateTime, date: f.date, time: f.time, meridiem: f.meridiem, days: f.days, desc: f.desc, status: "Pending", createdAt: new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" }), amount: finalAmount });
+    console.log("📤 Submitting booking with data:", { 
+      days: f.days, 
+      dayType: typeof f.days,
+      serviceId: f.serviceId,
+      userId: user.id,
+      address: f.address,
+      desc: f.desc 
+    });
+    onBook({ 
+      id: uid(), 
+      userId: user.id, 
+      name: f.name, 
+      mobile: f.mobile, 
+      address: f.address, 
+      state: f.state, 
+      city: f.city, 
+      service: svc.name, 
+      serviceIcon: svc.icon, 
+      serviceColor: svc.color, 
+      datetime: bookingDateTime, 
+      date: f.date, 
+      time: f.time, 
+      meridiem: f.meridiem, 
+      days: String(f.days), // Convert to string for database compatibility (TEXT column)
+      desc: f.desc, 
+      status: "Pending", 
+      createdAt: new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" }), 
+      amount: finalAmount // Keep as number for DECIMAL database column
+    });
     toast(t.bookingConfirmed + " 🎉");
     setLoading(false);
   };
@@ -1980,41 +2084,41 @@ function BookForm({ user, services, onBook, lang, theme }) {
       <p style={{ color: themeColors.muted, fontSize: 14, marginBottom: 32 }}>Fill your details and we''ll send a verified professional</p>
 
       <div style={{ marginBottom: 28 }}>
-        <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: G.muted, marginBottom: 12, textTransform: "uppercase", letterSpacing: .5 }}>{t.selectService} <span style={{ color: G.accent }}>*</span></label>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: 10 }}>
+        <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0052ff", marginBottom: 12, textTransform: "uppercase", letterSpacing: .5 }}>{t.selectService} <span style={{ color: "#ff5500" }}>*</span></label>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
           {services.length === 0 ? (
             <div style={{ gridColumn: "1 / -1", padding: 20, textAlign: "center", color: G.muted }}>Loading services...</div>
           ) : (
-            services.map(sv => (
-            <div key={sv.id} onClick={() => setF(p => ({ ...p, serviceId: sv.id }))} style={{ padding: "14px 12px", borderRadius: 12, cursor: "pointer", border: `1.5px solid ${f.serviceId === sv.id ? sv.color : G.border}`, background: f.serviceId === sv.id ? `${sv.color}14` : G.card, transition: "all .2s", textAlign: "center" }}>
-              <div style={{ fontSize: 24, marginBottom: 6 }}>{sv.icon}</div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: f.serviceId === sv.id ? sv.color : G.text }}>{sv.name}</div>
-              <div style={{ fontSize: 11, color: G.muted, marginTop: 2 }}>₹{sv.base}+</div>
+            services.map((sv, i) => (
+            <div key={sv.id} onClick={() => setF(p => ({ ...p, serviceId: sv.id }))} style={{ padding: "16px 14px", borderRadius: 14, cursor: "pointer", border: `1.5px solid ${f.serviceId === sv.id ? sv.color : "rgba(255,255,255,0.1)"}`, background: f.serviceId === sv.id ? `linear-gradient(135deg, ${sv.color}20 0%, ${sv.color}08 100%)` : "rgba(255,255,255,0.04)", transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)", textAlign: "center", backdropFilter: "blur(15px)", boxShadow: f.serviceId === sv.id ? `0 12px 30px ${sv.color}30, inset 0 1px 1px rgba(255,255,255,0.2)` : "0 4px 12px rgba(0,0,0,0.1), inset 0 1px 1px rgba(255,255,255,0.05)", transform: f.serviceId === sv.id ? "translateY(-4px) scale(1.02)" : "translateY(0)", animation: `fadeUp .3s ${i * 0.05}s ease both` }}>
+              <div style={{ fontSize: 28, marginBottom: 8, display: "inline-block" }}>{sv.icon}</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: f.serviceId === sv.id ? sv.color : G.text }}>{sv.name}</div>
+              <div style={{ fontSize: 11, color: G.muted, marginTop: 4, fontWeight: 500 }}>₹{sv.base}+</div>
             </div>
           ))
           )}
         </div>
       </div>
 
-      <div style={{ ...s.card(), padding: 28 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 18 }} className="input-grid">
-          <Input label={t.yourName} value={f.name} onChange={set("name")} required />
-          <Input label={t.mobileNumber} value={f.mobile} onChange={set("mobile")} required />
+      <div style={{ ...s.card(), padding: 32, background: "rgba(255,255,255,0.06)", border: `1.5px solid rgba(255,255,255,0.1)`, boxShadow: "0 12px 40px rgba(0,102,255,0.15), inset 0 1px 1px rgba(255,255,255,0.1)", animation: "fadeUp .4s cubic-bezier(0.34, 1.56, 0.64, 1)" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 }} className="input-grid">
+          <Input label={t.yourName} value={f.name} onChange={set("name")} placeholder="Enter full name" required />
+          <Input label={t.mobileNumber} value={f.mobile} onChange={set("mobile")} placeholder="10-digit mobile number" required />
         </div>
         <Input label={t.fullAddress} value={f.address} onChange={set("address")} placeholder="House no., Street, Area, City" rows={2} required />
         
         {/* ─── STATE & CITY SELECTION ─── */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 18 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 }}>
           <div>
-            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: G.muted, marginBottom: 8, textTransform: "uppercase", letterSpacing: .5 }}>{t.selectState} <span style={{ color: G.accent }}>*</span></label>
-            <select value={f.state} onChange={e => { set("state")(e.target.value); set("city")(""); }} style={{ ...s.input(), padding: "10px 12px", width: "100%", cursor: "pointer", background: G.card, border: `1px solid ${G.border}`, color: G.text, borderRadius: 8 }}>
+            <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0052ff", marginBottom: 8, textTransform: "uppercase", letterSpacing: .5 }}>{t.selectState} <span style={{ color: "#ff5500" }}>*</span></label>
+            <select value={f.state} onChange={e => { set("state")(e.target.value); set("city")(""); }} style={{ width: "100%", padding: "14px 16px", borderRadius: 12, border: `1.5px solid rgba(255,255,255,0.1)`, background: "rgba(255,255,255,0.05)", color: G.text, fontSize: 14, fontFamily: G.body, transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)", outline: "none", cursor: "pointer", backdropFilter: "blur(10px)", boxShadow: "inset 0 1px 2px rgba(255,255,255,0.05)" }} onFocus={e => { e.target.style.borderColor = "rgba(0,102,255,0.6)"; e.target.style.background = "rgba(0,102,255,0.08)"; e.target.style.boxShadow = "0 0 12px rgba(0,102,255,0.3), inset 0 1px 2px rgba(255,255,255,0.1)"; }} onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.1)"; e.target.style.background = "rgba(255,255,255,0.05)"; e.target.style.boxShadow = "inset 0 1px 2px rgba(255,255,255,0.05)"; }}>
               <option value="">Choose State...</option>
               {Object.keys(STATE_CITIES).map(st => <option key={st} value={st}>{st}</option>)}
             </select>
           </div>
           <div>
-            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: G.muted, marginBottom: 8, textTransform: "uppercase", letterSpacing: .5 }}>{t.selectCity} <span style={{ color: G.accent }}>*</span></label>
-            <select value={f.city} onChange={e => set("city")(e.target.value)} disabled={!f.state} style={{ ...s.input(), padding: "10px 12px", width: "100%", cursor: f.state ? "pointer" : "not-allowed", background: G.card, border: `1px solid ${G.border}`, color: f.state ? G.text : G.muted, borderRadius: 8, opacity: f.state ? 1 : 0.5 }}>
+            <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0052ff", marginBottom: 8, textTransform: "uppercase", letterSpacing: .5 }}>{t.selectCity} <span style={{ color: "#ff5500" }}>*</span></label>
+            <select value={f.city} onChange={e => set("city")(e.target.value)} disabled={!f.state} style={{ width: "100%", padding: "14px 16px", borderRadius: 12, border: `1.5px solid ${!f.state ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.1)"}`, background: !f.state ? "rgba(255,255,255,0.02)" : "rgba(255,255,255,0.05)", color: !f.state ? G.muted : G.text, fontSize: 14, fontFamily: G.body, transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)", outline: "none", cursor: f.state ? "pointer" : "not-allowed", opacity: !f.state ? 0.5 : 1, backdropFilter: "blur(10px)", boxShadow: "inset 0 1px 2px rgba(255,255,255,0.05)" }} onFocus={e => { if (f.state) { e.target.style.borderColor = "rgba(0,102,255,0.6)"; e.target.style.background = "rgba(0,102,255,0.08)"; e.target.style.boxShadow = "0 0 12px rgba(0,102,255,0.3), inset 0 1px 2px rgba(255,255,255,0.1)"; } }} onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.1)"; e.target.style.background = "rgba(255,255,255,0.05)"; e.target.style.boxShadow = "inset 0 1px 2px rgba(255,255,255,0.05)"; }}>
               <option value="">Choose City...</option>
               {availableCities.map(city => <option key={city} value={city}>{city}</option>)}
             </select>
@@ -2022,23 +2126,23 @@ function BookForm({ user, services, onBook, lang, theme }) {
         </div>
         
         {/* ─── DATE & TIME PICKER ─── */}
-        <div style={{ marginBottom: 18 }}>
-          <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: G.muted, marginBottom: 8, textTransform: "uppercase", letterSpacing: .5 }}>📅 {t.preferredDateTime} <span style={{ color: G.accent }}>*</span></label>
-          <div className="responsive-grid" style={{ gap: 10 }}>
+        <div style={{ marginBottom: 20 }}>
+          <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0052ff", marginBottom: 8, textTransform: "uppercase", letterSpacing: .5 }}>📅 {t.preferredDateTime} <span style={{ color: "#ff5500" }}>*</span></label>
+          <div className="responsive-grid" style={{ gap: 12 }}>
             <Input type="date" value={f.date} onChange={set("date")} min={today} required style={{ gridColumn: "span 1" }} />
             <Input type="time" value={f.time} onChange={set("time")} required style={{ gridColumn: "span 1" }} />
-            <select value={f.meridiem} onChange={e => set("meridiem")(e.target.value)} style={{ ...s.input(), padding: "10px 12px", gridColumn: "span 1", cursor: "pointer", background: G.card, border: `1px solid ${G.border}`, color: G.text, borderRadius: 8 }}>
+            <select value={f.meridiem} onChange={e => set("meridiem")(e.target.value)} style={{ width: "100%", padding: "14px 16px", borderRadius: 12, border: `1.5px solid rgba(255,255,255,0.1)`, background: "rgba(255,255,255,0.05)", color: G.text, fontSize: 14, fontFamily: G.body, transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)", outline: "none", cursor: "pointer", backdropFilter: "blur(10px)", boxShadow: "inset 0 1px 2px rgba(255,255,255,0.05)", marginBottom: 18 }} onFocus={e => { e.target.style.borderColor = "rgba(0,102,255,0.6)"; e.target.style.background = "rgba(0,102,255,0.08)"; e.target.style.boxShadow = "0 0 12px rgba(0,102,255,0.3), inset 0 1px 2px rgba(255,255,255,0.1)"; }} onBlur={e => { e.target.style.borderColor = "rgba(255,255,255,0.1)"; e.target.style.background = "rgba(255,255,255,0.05)"; e.target.style.boxShadow = "inset 0 1px 2px rgba(255,255,255,0.05)"; }}>
               <option value="AM">AM</option>
               <option value="PM">PM</option>
             </select>
           </div>
         </div>
 
-        <div style={{ marginBottom: 18 }}>
-          <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: G.muted, marginBottom: 8, textTransform: "uppercase", letterSpacing: .5 }}>{t.selectDays} <span style={{ color: G.accent }}>*</span></label>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6 }}>
-            {[1, 2, 3, 4, 5, 6, 7].map(day => (
-              <button key={day} onClick={() => set("days")(day)} style={{ ...s.btn(f.days === day ? "primary" : "ghost", "sm"), width: "100%", fontSize: 12, padding: "8px" }}>
+        <div style={{ marginBottom: 20 }}>
+          <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0052ff", marginBottom: 8, textTransform: "uppercase", letterSpacing: .5 }}>{t.selectDays} <span style={{ color: "#ff5500" }}>*</span></label>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 8 }}>
+            {[1, 2, 3, 4, 5, 6, 7].map((day, i) => (
+              <button key={day} onClick={() => set("days")(day)} style={{ ...s.btn(f.days === day ? "primary" : "ghost", "sm"), width: "100%", fontSize: 13, padding: "10px 8px", fontWeight: 700, background: f.days === day ? `linear-gradient(135deg, #0052ff 0%, #ff5500 100%)` : "rgba(255,255,255,0.04)", border: f.days === day ? "none" : `1.5px solid rgba(0,82,255,0.15)`, color: f.days === day ? "#fff" : G.text, boxShadow: f.days === day ? `0 6px 20px rgba(0,82,255,0.3), inset 0 1px 1px rgba(255,255,255,0.3)` : "inset 0 1px 1px rgba(255,255,255,0.05)", animation: `fadeUp .2s ${i * 0.03}s ease both` }}>
                 {day}d
               </button>
             ))}
@@ -2048,19 +2152,19 @@ function BookForm({ user, services, onBook, lang, theme }) {
         <Input label={t.describeProblem} value={f.desc} onChange={set("desc")} placeholder={`Explain the issue in detail for ${svc?.name || "the service"}...`} rows={3} required />
 
         {svc && (
-          <div style={{ background: G.surface, borderRadius: 10, padding: "14px 16px", marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "center", border: `1px solid ${G.border}` }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span style={{ fontSize: 22 }}>{svc.icon}</span>
+          <div style={{ background: "rgba(255,255,255,0.06)", borderRadius: 14, padding: "16px 18px", marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "center", border: `1.5px solid rgba(255,255,255,0.1)`, backdropFilter: "blur(20px)", boxShadow: "0 8px 24px rgba(0,102,255,0.12), inset 0 1px 1px rgba(255,255,255,0.1)", animation: "fadeUp .4s ease" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <span style={{ fontSize: 28, display: "inline-block", animation: "float 3s ease-in-out infinite" }}>{svc.icon}</span>
               <div>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>{svc.name}</div>
-                <div style={{ fontSize: 12, color: G.muted }}>{t.estimatedPrice}</div>
+                <div style={{ fontWeight: 700, fontSize: 15, color: svc.color }}>{svc.name}</div>
+                <div style={{ fontSize: 12, color: "#0052ff", marginTop: 2, fontWeight: 700 }}>{t.estimatedPrice}</div>
               </div>
             </div>
-            <div style={{ fontFamily: G.font, fontSize: 20, fontWeight: 800, color: svc.color }}>₹{svc.base * f.days}</div>
+            <div style={{ fontFamily: G.font, fontSize: 28, fontWeight: 900, color: "#0052ff" }}>₹{svc.base * f.days}</div>
           </div>
         )}
 
-        <button onClick={submit} disabled={loading} style={{ ...s.btn("primary"), width: "100%", padding: 14, fontSize: 15, boxShadow: `0 4px 20px ${G.accentGlow}`, opacity: loading ? .7 : 1 }}>
+        <button onClick={submit} disabled={loading} style={{ ...s.btn("primary"), width: "100%", padding: 16, fontSize: 16, fontWeight: 700, boxShadow: `0 12px 32px rgba(0,102,255,0.4), 0 0 20px rgba(255,107,53,0.2)`, opacity: loading ? .7 : 1, transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)", letterSpacing: 0.5 }} onMouseEnter={e => { e.target.style.transform = "translateY(-2px)"; e.target.style.boxShadow = "0 16px 40px rgba(0,102,255,0.5), 0 0 30px rgba(255,107,53,0.3)"; }} onMouseLeave={e => { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = "0 12px 32px rgba(0,102,255,0.4), 0 0 20px rgba(255,107,53,0.2)"; }}>
           {loading ? "Confirming..." : t.confirmBooking + " →"}
         </button>
       </div>
@@ -2068,12 +2172,13 @@ function BookForm({ user, services, onBook, lang, theme }) {
   );
 }
 
-function MyBookings({ bookings, onDeleteBooking, showNotif, lang, theme }) {
+function MyBookings({ bookings, onDeleteBooking, showNotif, onReviewSubmit, lang, theme }) {
   const themeColors = getTheme(theme);
+  const [reviewBookingId, setReviewBookingId] = useState(null);
   const t = LANGUAGES[lang];
   const statusGradient = { 
     Pending: "linear-gradient(135deg, #ffb347 0%, #ff9100 100%)",
-    Confirmed: "linear-gradient(135deg, #4a9eff 0%, #0066ff 100%)",
+    Confirmed: "linear-gradient(135deg, #0099ff 0%, #0052ff 100%)",
     Done: "linear-gradient(135deg, #22d37a 0%, #00b366 100%)",
     Cancelled: "linear-gradient(135deg, #ff4757 0%, #ff1744 100%)"
   };
@@ -2094,18 +2199,20 @@ function MyBookings({ bookings, onDeleteBooking, showNotif, lang, theme }) {
   return (
     <div style={{ animation: "fadeIn .3s" }}>
       <div style={{ marginBottom: 40 }}>
-        <h2 style={{ fontFamily: themeColors.font, fontSize: 32, fontWeight: 900, letterSpacing: -1.5, marginBottom: 8, color: themeColors.accent }}>{t.myBookings}</h2>
+        <h2 style={{ fontFamily: themeColors.font, fontSize: 32, fontWeight: 900, letterSpacing: -1.5, marginBottom: 8, background: `linear-gradient(135deg, #0052ff 0%, #ff5500 100%)`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>{t.myBookings}</h2>
         <p style={{ color: themeColors.muted, fontSize: 14, marginBottom: 0 }}>Track and manage all your service requests</p>
       </div>
 
       {bookings.length === 0 ? (
         <div style={{ 
-          background: `linear-gradient(135deg, ${themeColors.surface} 0%, ${themeColors.card} 100%)`,
-          border: `2px dashed ${themeColors.border}`,
+          background: `rgba(255,255,255,0.06)`,
+          border: `1.5px dashed rgba(255,255,255,0.1)`,
           borderRadius: 24,
           padding: "80px 40px",
           textAlign: "center",
-          animation: "fadeUp .5s ease"
+          animation: "fadeUp .5s ease",
+          backdropFilter: "blur(20px)",
+          boxShadow: "0 8px 32px rgba(0,102,255,0.15), inset 0 1px 1px rgba(255,255,255,0.1)"
         }}>
           <div style={{ fontSize: 80, marginBottom: 24, animation: "pulse 2s ease-in-out infinite" }}>✨</div>
           <h3 style={{ fontFamily: themeColors.font, fontSize: 24, fontWeight: 700, color: themeColors.text, marginBottom: 12 }}>No Bookings Yet</h3>
@@ -2121,46 +2228,49 @@ function MyBookings({ bookings, onDeleteBooking, showNotif, lang, theme }) {
             <div 
               key={b.id} 
               style={{
-                background: themeColors.card,
-                border: `1.5px solid ${themeColors.border}`,
+                background: "rgba(255,255,255,0.06)",
+                border: `1.5px solid rgba(255,255,255,0.1)`,
                 borderRadius: 20,
                 overflow: "hidden",
                 animation: `fadeUp .5s ${i * 0.08}s ease both`,
-                transition: "all .3s ease",
+                transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)",
                 cursor: "pointer",
                 transform: "translateY(0)",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+                boxShadow: "0 8px 24px rgba(0,102,255,0.12), inset 0 1px 1px rgba(255,255,255,0.1)",
                 display: "flex",
-                flexDirection: "column"
+                flexDirection: "column",
+                backdropFilter: "blur(20px)"
               }}
               onMouseEnter={e => {
-                e.currentTarget.style.transform = "translateY(-8px)";
-                e.currentTarget.style.boxShadow = "0 12px 32px rgba(255, 107, 53, 0.15)";
-                e.currentTarget.style.borderColor = themeColors.accent;
+                e.currentTarget.style.transform = "translateY(-8px) scale(1.02)";
+                e.currentTarget.style.boxShadow = "0 20px 50px rgba(0,102,255,0.25), inset 0 1px 1px rgba(255,255,255,0.1)";
+                e.currentTarget.style.borderColor = "rgba(0,102,255,0.5)";
               }}
               onMouseLeave={e => {
-                e.currentTarget.style.transform = "translateY(0)";
-                e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.2)";
-                e.currentTarget.style.borderColor = themeColors.border;
+                e.currentTarget.style.transform = "translateY(0) scale(1)";
+                e.currentTarget.style.boxShadow = "0 8px 24px rgba(0,102,255,0.12), inset 0 1px 1px rgba(255,255,255,0.1)";
+                e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)";
               }}
             >
               {/* Top gradient bar */}
-              <div style={{ height: 4, background: statusGradient[b.status] }} />
+              <div style={{ height: 4, background: statusGradient[b.status], boxShadow: `0 0 20px ${statusGradient[b.status]}` }} />
               
               {/* Header with icon and status */}
-              <div style={{ padding: "20px 24px", display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: `1px solid ${themeColors.border}` }}>
+              <div style={{ padding: "20px 24px", display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: `1px solid rgba(255,255,255,0.05)` }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                   <div style={{ 
                     width: 56, 
                     height: 56, 
                     borderRadius: 14, 
-                    background: `${b.serviceColor}15`,
-                    border: `2px solid ${b.serviceColor}40`,
+                    background: `linear-gradient(135deg, ${b.serviceColor}30 0%, ${b.serviceColor}10 100%)`,
+                    border: `1.5px solid ${b.serviceColor}60`,
                     display: "flex", 
                     alignItems: "center", 
                     justifyContent: "center", 
                     fontSize: 28,
-                    fontWeight: 700
+                    fontWeight: 700,
+                    boxShadow: `0 4px 16px ${b.serviceColor}20`,
+                    backdropFilter: "blur(10px)"
                   }}>
                     {b.serviceIcon}
                   </div>
@@ -2176,7 +2286,9 @@ function MyBookings({ bookings, onDeleteBooking, showNotif, lang, theme }) {
                   color: "#fff",
                   fontSize: 11,
                   fontWeight: 700,
-                  whiteSpace: "nowrap"
+                  whiteSpace: "nowrap",
+                  boxShadow: `0 4px 12px ${statusGradient[b.status].includes("#") ? statusGradient[b.status] + "40" : "rgba(0,0,0,0.2)"}`,
+                  backdropFilter: "blur(10px)"
                 }}>
                   {b.status}
                 </div>
@@ -2192,12 +2304,12 @@ function MyBookings({ bookings, onDeleteBooking, showNotif, lang, theme }) {
 
                 {/* Details grid */}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 18 }}>
-                  <div style={{ padding: 12, background: themeColors.surface, borderRadius: 10 }}>
+                  <div style={{ padding: 12, background: "rgba(255,255,255,0.05)", borderRadius: 10, border: "1px solid rgba(255,255,255,0.08)", backdropFilter: "blur(10px)" }}>
                     <div style={{ fontSize: 11, color: themeColors.muted, marginBottom: 6, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5 }}>📅 Date & Time</div>
                     <div style={{ fontSize: 13, fontWeight: 700, color: themeColors.text }}>{b.date || "TBD"}</div>
                     <div style={{ fontSize: 12, color: themeColors.muted, marginTop: 3 }}>{b.time} {b.meridiem || ""}</div>
                   </div>
-                  <div style={{ padding: 12, background: themeColors.surface, borderRadius: 10 }}>
+                  <div style={{ padding: 12, background: "rgba(255,255,255,0.05)", borderRadius: 10, border: "1px solid rgba(255,255,255,0.08)", backdropFilter: "blur(10px)" }}>
                     <div style={{ fontSize: 11, color: themeColors.muted, marginBottom: 6, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5 }}>⏱️ Duration</div>
                     <div style={{ fontSize: 13, fontWeight: 700, color: themeColors.text }}>{b.days} day{b.days > 1 ? "s" : ""}</div>
                     {b.timeSlot && <div style={{ fontSize: 12, color: themeColors.muted, marginTop: 3 }}>Slot: {b.timeSlot}</div>}
@@ -2205,7 +2317,7 @@ function MyBookings({ bookings, onDeleteBooking, showNotif, lang, theme }) {
                 </div>
 
                 {/* Location */}
-                <div style={{ padding: 12, background: G.surface, borderRadius: 10, marginBottom: 16 }}>
+                <div style={{ padding: 12, background: "rgba(255,255,255,0.05)", borderRadius: 10, marginBottom: 16, border: "1px solid rgba(255,255,255,0.08)", backdropFilter: "blur(10px)" }}>
                   <div style={{ fontSize: 11, color: G.muted, marginBottom: 6, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5 }}>📍 Location</div>
                   <div style={{ fontSize: 13, fontWeight: 600, color: G.text, marginBottom: 3 }}>{b.city}, {b.state}</div>
                   <div style={{ fontSize: 12, color: G.muted, lineHeight: 1.4 }}>{b.address}</div>
@@ -2291,8 +2403,525 @@ function MyBookings({ bookings, onDeleteBooking, showNotif, lang, theme }) {
                   </div>
                 </div>
               </div>
+              {/* Review Button for Done & Unreviewed */}
+              {b.status === "Done" && !b.reviewed && (
+                <div style={{ padding: "0 24px 20px" }}>
+                  <button 
+                    onClick={() => setReviewBookingId(b.id)}
+                    style={{
+                      width: "100%", padding: "12px", background: `linear-gradient(135deg, ${themeColors.accent} 0%, ${themeColors.primary} 100%)`, 
+                      color: "#fff", border: "none", borderRadius: 8, fontSize: 14, fontWeight: 700, cursor: "pointer",
+                      boxShadow: `0 4px 15px ${themeColors.accentGlow}`, transition: "all .3s"
+                    }}
+                  >
+                    ⭐ Rate Service
+                  </button>
+                </div>
+              )}
             </div>
           ))}
+
+          {reviewBookingId && (
+            <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 20 }}>
+              <div style={{ background: themeColors.card, borderRadius: 16, width: "100%", maxWidth: 500, border: `1px solid ${themeColors.border}`, position: "relative", boxShadow: "0 24px 80px rgba(0,0,0,0.4)" }}>
+                <button onClick={() => setReviewBookingId(null)} style={{ position: "absolute", top: 16, right: 16, background: "none", border: "none", fontSize: 28, color: "#0052ff", cursor: "pointer", fontWeight: 700 }}>×</button>
+                <div style={{ padding: "32px 24px" }}>
+                  <h3 style={{ fontSize: 22, fontWeight: 800, marginBottom: 16, color: themeColors.text }}>Leave a Review</h3>
+                  {(() => {
+                    const rb = bookings.find(B => B.id === reviewBookingId);
+                    if (!rb) return null;
+                    return (
+                      <ReviewForm 
+                        booking={{ booking_id: rb.id, service: rb.serviceId || rb.service, user_id: rb.userId }} 
+                        onReviewSubmit={(rev) => { onReviewSubmit(rev); setReviewBookingId(null); }} 
+                        theme={themeColors} 
+                      />
+                    );
+                  })()}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReviewsList({ reviews, services, lang, theme, onReviewSubmit }) {
+  const themeColors = getTheme(theme);
+  const [filterRating, setFilterRating] = useState("all");
+  const [filterService, setFilterService] = useState("all");
+  const [showForm, setShowForm] = useState(false);
+  const [formRating, setFormRating] = useState(0);
+  const [formComment, setFormComment] = useState("");
+  const [selectedService, setSelectedService] = useState(services[0]?.id || "");
+  const [submitting, setSubmitting] = useState(false);
+  
+  const filteredReviews = reviews.filter(r => {
+    const matchRating = filterRating === "all" || r.rating === parseInt(filterRating);
+    const matchService = filterService === "all" || r.serviceId === filterService;
+    return matchRating && matchService;
+  });
+
+  const serviceMap = {};
+  services.forEach(s => { serviceMap[s.id] = s; });
+
+  const avgRating = reviews.length > 0 ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1) : 0;
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!formRating || !formComment.trim() || !selectedService) {
+      toast("Please fill all fields", "error");
+      return;
+    }
+    setSubmitting(true);
+    await new Promise(r => setTimeout(r, 500));
+    const newReview = {
+      id: "review_" + Date.now(),
+      serviceId: selectedService,
+      userId: "current_user",
+      rating: formRating,
+      comment: formComment,
+      userName: "You",
+      createdAt: new Date().toISOString()
+    };
+    onReviewSubmit(newReview);
+    setFormRating(0);
+    setFormComment("");
+    setShowForm(false);
+    setSubmitting(false);
+    toast("Review submitted successfully!", "success");
+  };
+
+  const downloadReviews = () => {
+    if (reviews.length === 0) {
+      toast("No reviews to download", "error");
+      return;
+    }
+    const csv = [
+      ["Service", "Rating", "Comment", "User", "Date"].join(","),
+      ...reviews.map(r => [
+        `"${serviceMap[r.serviceId]?.name || "Unknown"}"`,
+        r.rating,
+        `"${r.comment.replace(/"/g, '""')}"`,
+        `"${r.userName || "Anonymous"}"`,
+        new Date(r.createdAt).toLocaleDateString("en-IN")
+      ].join(","))
+    ].join("\n");
+    
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `reviews-${Date.now()}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast("Reviews downloaded successfully!", "success");
+  };
+
+  return (
+    <div>
+      <div style={{ marginBottom: 32, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
+        <div>
+          <h2 style={{ fontFamily: themeColors.font, fontSize: 26, fontWeight: 800, letterSpacing: -1, marginBottom: 4, color: themeColors.text }}>⭐ Community Reviews</h2>
+          <p style={{ color: themeColors.muted, fontSize: 14 }}>See what customers say about our services</p>
+        </div>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <button
+            onClick={downloadReviews}
+            style={{
+              padding: "12px 20px",
+              borderRadius: 10,
+              border: "none",
+              background: `linear-gradient(135deg, ${themeColors.primary} 0%, ${themeColors.accent} 100%)`,
+              color: "#fff",
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: `0 4px 16px ${themeColors.primary}40`,
+              transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)",
+              display: "flex",
+              alignItems: "center",
+              gap: 6
+            }}
+            onMouseEnter={e => { e.target.style.transform = "translateY(-2px)"; e.target.style.boxShadow = `0 6px 24px ${themeColors.primary}50`; }}
+            onMouseLeave={e => { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = `0 4px 16px ${themeColors.primary}40`; }}
+          >
+            📥 Download All
+          </button>
+          <button
+            onClick={() => setShowForm(!showForm)}
+            style={{
+              padding: "12px 24px",
+              borderRadius: 10,
+              border: "none",
+              background: showForm 
+                ? `linear-gradient(135deg, #ff3366 0%, #ff6b5b 100%)`
+                : `linear-gradient(135deg, ${themeColors.accent} 0%, ${themeColors.primary} 100%)`,
+              color: "#fff",
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: `0 4px 16px ${showForm ? '#ff336640' : themeColors.accent + '40'}`,
+              transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)",
+              display: "flex",
+              alignItems: "center",
+              gap: 6
+            }}
+            onMouseEnter={e => { e.target.style.transform = "translateY(-2px)"; e.target.style.boxShadow = `0 6px 24px ${showForm ? '#ff336650' : themeColors.accent + '50'}`; }}
+            onMouseLeave={e => { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = `0 4px 16px ${showForm ? '#ff336640' : themeColors.accent + '40'}`; }}
+          >
+            {showForm ? "✕ Cancel" : "⭐ Start Rate"}
+          </button>
+        </div>
+      </div>
+
+      {/* Submit Review Form */}
+      {showForm && (
+        <div style={{
+          background: `linear-gradient(135deg, ${themeColors.primary}12 0%, ${themeColors.accent}08 100%)`,
+          border: `2px solid ${themeColors.primary}40`,
+          padding: 28,
+          borderRadius: 16,
+          marginBottom: 28,
+          backdropFilter: "blur(20px)",
+          boxShadow: `0 12px 40px ${themeColors.primary}20, inset 0 1px 1px rgba(255,255,255,0.1)`
+        }}>
+          <h3 style={{ color: themeColors.text, fontSize: 18, fontWeight: 700, marginBottom: 20, display: "flex", alignItems: "center", gap: 8 }}>
+            ⭐ Share Your Experience
+          </h3>
+          <form onSubmit={handleSubmitReview}>
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: themeColors.primary, marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.5 }}>Select Service *</label>
+              <select
+                value={selectedService}
+                onChange={e => setSelectedService(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "12px 16px",
+                  borderRadius: 10,
+                  border: `2px solid ${themeColors.primary}40`,
+                  background: themeColors.card,
+                  color: themeColors.text,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  boxShadow: `0 4px 12px ${themeColors.primary}20`,
+                  transition: "all .2s",
+                  outline: "none"
+                }}
+                onFocus={e => { e.target.style.borderColor = `${themeColors.primary}80`; }}
+                onBlur={e => { e.target.style.borderColor = `${themeColors.primary}40`; }}
+              >
+                <option value="">-- Select a Service --</option>
+                {services.map(s => (
+                  <option key={s.id} value={s.id}>{s.icon} {s.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: themeColors.primary, marginBottom: 12, textTransform: "uppercase", letterSpacing: 0.5 }}>Your Rating *</label>
+              <div style={{ display: "flex", gap: 12 }}>
+                {[1, 2, 3, 4, 5].map(star => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setFormRating(star)}
+                    style={{
+                      fontSize: 36,
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                      opacity: formRating >= star ? 1 : 0.25,
+                      transform: formRating >= star ? "scale(1.15)" : "scale(1)",
+                      transition: "all .2s",
+                      filter: formRating >= star ? `drop-shadow(0 4px 12px ${themeColors.accent})` : "none",
+                      padding: 0
+                    }}
+                  >
+                    ⭐
+                  </button>
+                ))}
+              </div>
+              {formRating > 0 && (
+                <div style={{ color: themeColors.accent, fontSize: 12, marginTop: 8, fontWeight: 600 }}>
+                  ✓ {formRating} out of 5 stars selected
+                </div>
+              )}
+            </div>
+
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: themeColors.primary, marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.5 }}>Your Comment *</label>
+              <textarea
+                value={formComment}
+                onChange={e => setFormComment(e.target.value)}
+                placeholder="Share your experience with this service..."
+                rows={4}
+                style={{
+                  width: "100%",
+                  padding: "14px 16px",
+                  borderRadius: 10,
+                  border: `2px solid ${themeColors.primary}40`,
+                  background: themeColors.surface,
+                  color: themeColors.text,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  fontFamily: "inherit",
+                  resize: "vertical",
+                  outline: "none",
+                  boxShadow: `inset 0 1px 2px rgba(0,0,0,0.2)`,
+                  transition: "all .2s",
+                  boxSizing: "border-box"
+                }}
+                onFocus={e => { e.target.style.borderColor = `${themeColors.primary}80`; e.target.style.boxShadow = `inset 0 1px 2px rgba(0,0,0,0.2), 0 0 12px ${themeColors.primary}30`; }}
+                onBlur={e => { e.target.style.borderColor = `${themeColors.primary}40`; e.target.style.boxShadow = `inset 0 1px 2px rgba(0,0,0,0.2)`; }}
+              />
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                style={{
+                  padding: "14px",
+                  borderRadius: 10,
+                  border: `2px solid ${themeColors.primary}40`,
+                  background: "transparent",
+                  color: themeColors.primary,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  transition: "all .3s"
+                }}
+                onMouseEnter={e => { e.target.style.background = `${themeColors.primary}15`; e.target.style.borderColor = `${themeColors.primary}80`; }}
+                onMouseLeave={e => { e.target.style.background = "transparent"; e.target.style.borderColor = `${themeColors.primary}40`; }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting || !formRating || !formComment.trim()}
+                style={{
+                  padding: "14px",
+                  borderRadius: 10,
+                  border: "none",
+                  background: formRating && formComment.trim()
+                    ? `linear-gradient(135deg, ${themeColors.primary} 0%, ${themeColors.accent} 100%)`
+                    : `linear-gradient(135deg, ${themeColors.muted}40, ${themeColors.muted}20)`,
+                  color: "#fff",
+                  fontSize: 14,
+                  fontWeight: 700,
+                  cursor: submitting || !formRating || !formComment.trim() ? "not-allowed" : "pointer",
+                  boxShadow: formRating && formComment.trim()
+                    ? `0 6px 18px ${themeColors.primary}30`
+                    : "none",
+                  opacity: submitting ? 0.7 : 1,
+                  transition: "all .3s",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8
+                }}
+                onMouseEnter={e => { if (formRating && formComment.trim()) { e.target.style.transform = "translateY(-2px)"; } }}
+                onMouseLeave={e => { e.target.style.transform = "translateY(0)"; }}
+              >
+                {submitting ? (
+                  <>
+                    <span style={{ animation: "spin 1s linear infinite", display: "inline-block" }}>⟳</span>
+                    Submitting...
+                  </>
+                ) : (
+                  <>
+                    📤 Submit Review
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Summary Stats */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 16, marginBottom: 32 }}>
+        {/* Average Rating */}
+        <div style={{ background: `linear-gradient(135deg, rgba(0,102,255,0.08) 0%, rgba(255,107,53,0.04) 100%)`, border: `1.5px solid rgba(0,102,255,0.2)`, padding: 20, borderRadius: 14, backdropFilter: "blur(10px)", boxShadow: "inset 0 1px 1px rgba(255,255,255,0.5)" }}>
+          <div style={{ fontSize: 12, color: themeColors.muted, fontWeight: 600, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 }}>Average Rating</div>
+          <div style={{ fontSize: 28, fontWeight: 800, color: themeColors.primary, marginBottom: 4 }}>{avgRating} ⭐</div>
+          <div style={{ fontSize: 12, color: themeColors.muted }}>from {reviews.length} reviews</div>
+        </div>
+
+        {/* Total Reviews */}
+        <div style={{ background: `linear-gradient(135deg, rgba(0,102,255,0.08) 0%, rgba(255,107,53,0.04) 100%)`, border: `1.5px solid rgba(0,102,255,0.2)`, padding: 20, borderRadius: 14, backdropFilter: "blur(10px)", boxShadow: "inset 0 1px 1px rgba(255,255,255,0.5)" }}>
+          <div style={{ fontSize: 12, color: themeColors.muted, fontWeight: 600, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 }}>Total Reviews</div>
+          <div style={{ fontSize: 28, fontWeight: 800, color: themeColors.accent }}>{reviews.length}</div>
+          <div style={{ fontSize: 12, color: themeColors.muted }}>Customer feedback</div>
+        </div>
+
+        {/* 5 Star Count */}
+        <div style={{ background: `linear-gradient(135deg, rgba(0,102,255,0.08) 0%, rgba(255,107,53,0.04) 100%)`, border: `1.5px solid rgba(0,102,255,0.2)`, padding: 20, borderRadius: 14, backdropFilter: "blur(10px)", boxShadow: "inset 0 1px 1px rgba(255,255,255,0.5)" }}>
+          <div style={{ fontSize: 12, color: themeColors.muted, fontWeight: 600, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 }}>5 Star Reviews</div>
+          <div style={{ fontSize: 28, fontWeight: 800, color: themeColors.primary }}>{reviews.filter(r => r.rating === 5).length}</div>
+          <div style={{ fontSize: 12, color: themeColors.muted }}>Excellent ratings</div>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div style={{ marginBottom: 28, display: "flex", gap: 16, flexWrap: "wrap" }}>
+        <div>
+          <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0052ff", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 }}>Filter by Rating</label>
+          <div style={{ display: "flex", gap: 8 }}>
+            {["all", "5", "4", "3", "2", "1"].map(rating => (
+              <button
+                key={rating}
+                onClick={() => setFilterRating(rating)}
+                style={{
+                  padding: "10px 16px",
+                  borderRadius: 8,
+                  border: `2px solid ${filterRating === rating ? "#0052ff" : "rgba(0,102,255,0.3)"}`,
+                  background: filterRating === rating ? "linear-gradient(135deg, #0052ff 0%, #ff5500 100%)" : "#f0f0f8",
+                  color: filterRating === rating ? "#fff" : "#0052ff",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  transition: "all .3s cubic-bezier(0.34, 1.56, 0.64, 1)",
+                  boxShadow: filterRating === rating ? "0 4px 12px rgba(0,102,255,0.4)" : "none",
+                }}
+              >
+                {rating === "all" ? "All" : rating + "⭐"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0052ff", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 }}>Filter by Service</label>
+          <select
+            value={filterService}
+            onChange={e => setFilterService(e.target.value)}
+            style={{
+              padding: "10px 14px",
+              borderRadius: 8,
+              border: `2px solid #0052ff`,
+              background: "#fff",
+              color: "#0052ff",
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: "0 2px 8px rgba(0,102,255,0.2)",
+            }}
+          >
+            <option value="all">All Services</option>
+            {services.map(s => (
+              <option key={s.id} value={s.id}>{s.name}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Reviews List */}
+      {filteredReviews.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "80px 20px", color: themeColors.muted }}>
+          <div style={{ fontSize: 64, marginBottom: 16, opacity: 0.5 }}>📝</div>
+          <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 8, color: themeColors.text }}>No reviews yet</div>
+          <div style={{ fontSize: 14, marginBottom: 20 }}>Be the first to share your experience!</div>
+          <button
+            onClick={() => setShowForm(true)}
+            style={{
+              padding: "12px 24px",
+              borderRadius: 10,
+              border: "none",
+              background: `linear-gradient(135deg, ${themeColors.accent} 0%, ${themeColors.primary} 100%)`,
+              color: "#fff",
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: `0 4px 16px ${themeColors.accent}40`,
+              transition: "all .3s"
+            }}
+            onMouseEnter={e => { e.target.style.transform = "translateY(-2px)"; }}
+            onMouseLeave={e => { e.target.style.transform = "translateY(0)"; }}
+          >
+            ⭐ Write a Review
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: "grid", gap: 16 }}>
+          {filteredReviews.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).map(review => {
+            const service = serviceMap[review.serviceId];
+            return (
+              <div
+                key={review.id}
+                style={{
+                  background: `linear-gradient(135deg, ${themeColors.primary}08 0%, ${themeColors.accent}04 100%)`,
+                  border: `1.5px solid ${themeColors.primary}20`,
+                  padding: 24,
+                  borderRadius: 14,
+                  backdropFilter: "blur(10px)",
+                  boxShadow: `inset 0 1px 1px rgba(255,255,255,0.1), 0 4px 12px rgba(0,0,0,0.08)`,
+                  transition: "all .3s ease",
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.transform = "translateY(-4px)";
+                  e.currentTarget.style.boxShadow = `inset 0 1px 1px rgba(255,255,255,0.1), 0 8px 24px ${themeColors.primary}20`;
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.transform = "translateY(0)";
+                  e.currentTarget.style.boxShadow = `inset 0 1px 1px rgba(255,255,255,0.1), 0 4px 12px rgba(0,0,0,0.08)`;
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: 14 }}>
+                  <div>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: themeColors.text, marginBottom: 4, display: "flex", alignItems: "center", gap: 8 }}>
+                      {service?.icon} {service?.name || "Unknown Service"}
+                    </div>
+                    <div style={{ fontSize: 12, color: themeColors.muted }}>
+                      by {review.userName || "Anonymous"} • {new Date(review.createdAt).toLocaleDateString("en-IN")}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ fontSize: 20, letterSpacing: 2, marginBottom: 4 }}>
+                      {"⭐".repeat(review.rating)}<span style={{ color: themeColors.muted, opacity: 0.3 }}>{"⭐".repeat(5-review.rating)}</span>
+                    </div>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: themeColors.accent, background: `${themeColors.accent}20`, padding: "2px 8px", borderRadius: 4 }}>
+                      {review.rating}.0/5.0
+                    </span>
+                  </div>
+                </div>
+                <div style={{ fontSize: 14, color: themeColors.text, lineHeight: 1.6, marginBottom: 12, paddingBottom: 12, borderBottom: `1px solid ${themeColors.primary}15` }}>
+                  "{review.comment}"
+                </div>
+                <button
+                  onClick={() => {
+                    const reviewCSV = `"${service?.name || 'Unknown'}","${review.rating}","${review.comment.replace(/"/g, '""')}","${review.userName || 'Anonymous'}","${new Date(review.createdAt).toLocaleDateString()}"`;
+                    const blob = new Blob([reviewCSV], { type: "text/csv" });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = `review_${review.id.substring(0, 8)}.csv`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  style={{
+                    padding: "8px 14px",
+                    borderRadius: 6,
+                    border: `1px solid ${themeColors.primary}40`,
+                    background: "transparent",
+                    color: themeColors.primary,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    transition: "all .2s"
+                  }}
+                  onMouseEnter={e => { e.target.style.background = `${themeColors.primary}15`; e.target.style.borderColor = `${themeColors.primary}80`; }}
+                  onMouseLeave={e => { e.target.style.background = "transparent"; e.target.style.borderColor = `${themeColors.primary}40`; }}
+                >
+                  📥 Download
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -2304,10 +2933,10 @@ function ProfileView({ user, bookings, lang, theme }) {
   const themeColors = getTheme(theme);
   return (
     <div style={{ animation: "fadeIn .3s", maxWidth: 500 }} className="profile-grid">
-      <h2 style={{ fontFamily: themeColors.font, fontSize: 26, fontWeight: 800, letterSpacing: -1, marginBottom: 28, color: themeColors.text }}>{t.myProfile}</h2>
-      <div style={{ background: themeColors.card, border: `1px solid ${themeColors.border}`, borderRadius: 16, padding: 28 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 28, paddingBottom: 24, borderBottom: `1px solid ${themeColors.border}` }}>
-          <div style={{ width: 60, height: 60, borderRadius: "50%", background: themeColors.accentDim, border: `2px solid ${themeColors.accent}55`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 700, color: themeColors.accent }}>
+      <h2 style={{ fontFamily: themeColors.font, fontSize: 26, fontWeight: 800, letterSpacing: -1, marginBottom: 28, background: `linear-gradient(135deg, #0052ff 0%, #ff5500 100%)`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>{t.myProfile}</h2>
+      <div style={{ background: "rgba(255,255,255,0.06)", border: `1.5px solid rgba(255,255,255,0.1)`, borderRadius: 16, padding: 28, backdropFilter: "blur(20px)", boxShadow: "0 12px 40px rgba(0,102,255,0.15), inset 0 1px 1px rgba(255,255,255,0.1)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 28, paddingBottom: 24, borderBottom: `1px solid rgba(255,255,255,0.05)` }}>
+          <div style={{ width: 60, height: 60, borderRadius: "50%", background: `linear-gradient(135deg, rgba(0,102,255,0.4) 0%, rgba(255,107,53,0.2) 100%)`, border: `2px solid rgba(0,102,255,0.6)`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 700, color: "#fff", boxShadow: "0 4px 16px rgba(0,102,255,0.3)" }}>
             {user.fname?.[0]}{user.lname?.[0]}
           </div>
           <div>
@@ -2325,9 +2954,9 @@ function ProfileView({ user, bookings, lang, theme }) {
           [t.totalBookings, bookings.length],
           [t.completed, bookings.filter(b => b.status === "Done").length]
         ].map(([k, v]) => (
-          <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: `1px solid ${themeColors.border}`, fontSize: 14, color: themeColors.text }}>
-            <span style={{ color: themeColors.muted }}>{k}</span>
-            <span style={{ fontWeight: 600 }}>{v}</span>
+          <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "14px 0", borderBottom: `1px solid rgba(255,255,255,0.05)`, fontSize: 14, color: themeColors.text }}>
+            <span style={{ color: themeColors.muted, fontWeight: 500 }}>{k}</span>
+            <span style={{ fontWeight: 700, color: k.includes("Bookings") || k.includes("completed") ? "#0052ff" : themeColors.text }}>{v}</span>
           </div>
         ))}
       </div>
@@ -2357,13 +2986,9 @@ export default function App() {
   const [services, setServices] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [lang, setLang] = useState(() => storeGet("language", "en"));
-  const [theme, setTheme] = useState(() => storeGet("theme", "dark"));
-
-  useEffect(() => { storeSave("language", lang); }, [lang]);
-  useEffect(() => { storeSave("theme", theme); }, [theme]);
-
-  // 🔄 Load from Supabase on app start
+  const [theme, setTheme] = useState(() => "dark");
   useEffect(() => {
     const loadFromSupabase = async () => {
       console.log("🔄 Syncing data from Supabase...");
@@ -2415,7 +3040,7 @@ export default function App() {
             address: b.address, state: b.state, city: b.city, service: b.service,
             serviceIcon: b.service_icon, serviceColor: b.service_color, datetime: b.datetime,
             date: b.date, time: b.time, meridiem: b.meridiem, days: b.days, desc: b.desc,
-            status: b.status, amount: b.amount, createdAt: b.created_at
+            status: b.status, amount: b.amount, createdAt: b.created_at, reviewed: b.reviewed || false
           }));
           setBookings(formatted);
         }
@@ -2447,6 +3072,14 @@ export default function App() {
           }));
           setNotifications(formatted);
         }
+        const dbReviews = await syncReviews();
+        if (dbReviews && dbReviews.length > 0) {
+          const formatted = dbReviews.map(r => ({
+            id: r.review_id, bookingId: r.booking_id, serviceId: r.service_id,
+            userId: r.user_id, rating: r.rating, comment: r.comment, createdAt: r.created_at
+          }));
+          setReviews(formatted);
+        }
         console.log("✅ Data synced from Supabase!");
       } catch (error) {
         console.error("❌ Error loading from Supabase:", error);
@@ -2476,22 +3109,38 @@ export default function App() {
   };
   const handleBook = async (b) => { 
     try {
+      console.log("📥 handleBook called with booking data:", b);
       // Ensure the current user exists in Supabase before saving the booking
       // (satisfies the FK constraint on bookings.user_id = users.uid)
       if (user) {
+        console.log("👤 Upserting current user to Supabase:", user.id);
         await upsertUserToDb(user);
+      } else {
+        console.warn("⚠️ No user found when attempting to book");
+        toast("❌ Please log in to make a booking.", "error");
+        return;
       }
+      console.log("💾 Saving booking to database...");
       const result = await addBookingToDb(b);
       if (result === null) {
-        toast("❌ Booking failed. Please try again.", "error");
+        console.error("❌ addBookingToDb returned null - database error occurred");
+        toast("❌ Booking failed. Please check browser console and try again.", "error");
         return;
       } else {
-        console.log("✅ Booking successfully saved to Supabase");
-        setBookings(p => [...p, b]);
+        console.log("✅ Booking successfully saved to Supabase:", result);
+        // Add to local state immediately
+        setBookings(p => {
+          const updated = [...p, b];
+          console.log("📊 Updated bookings list:", updated.length, "bookings");
+          return updated;
+        });
+        // Show success message
+        toast("✅ Your booking has been confirmed! Check 'My Bookings' to see details.", "success");
       }
     } catch (err) {
-      console.error("❌ Booking error:", err);
-      toast("Booking failed. Please try again.", "error");
+      console.error("❌ Booking error caught:", err);
+      console.error("📋 Error details:", err.message || err);
+      toast("Booking failed: " + (err.message || "Unknown error. Please try again."), "error");
     }
   };
   const handleUpdateStatus = async (id, status) => {
@@ -2643,7 +3292,37 @@ export default function App() {
       toast("Delete failed", "error");
     }
   };
+  const handleReviewSubmit = async (review) => {
+    try {
+      const result = await addReviewToDb(review);
+      if (result === null) {
+        toast("❌ Review submission failed. Please try again.", "error");
+        return;
+      }
+      setReviews(p => [...p, review]);
+      setBookings(p => p.map(b => b.id === review.bookingId ? { ...b, reviewed: true } : b));
+      toast("✅ Thank you for your rating!", "success");
+    } catch (err) {
+      console.error("❌ Review submission error:", err);
+      toast("Review submission failed", "error");
+    }
+  };
   
+  const handleDeleteReview = async (reviewId) => {
+    try {
+      const result = await deleteReviewFromDb(reviewId);
+      if (result === null) {
+        toast("⚠️ Delete failed", "warning");
+        return;
+      }
+      setReviews(p => p.filter(r => r.id !== reviewId));
+      toast("✅ Review deleted successfully", "success");
+    } catch (err) {
+      console.error("❌ Delete review error:", err);
+      toast("Delete failed", "error");
+    }
+  };
+
   const handleExportData = () => {
     const data = {
       exportDate: new Date().toISOString(),
@@ -2656,7 +3335,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `servigo-backup-${new Date().getTime()}.json`;
+    link.download = `fixquick-backup-${new Date().getTime()}.json`;
     link.click();
     URL.revokeObjectURL(url);
     toast("Data exported successfully!");
@@ -2665,13 +3344,13 @@ export default function App() {
   useEffect(() => { const style = document.createElement("style"); style.innerHTML = CSS; document.head.appendChild(style); }, []);
 
   return (
-    <div style={{ background: getTheme(theme).bg, color: getTheme(theme).text }}>
+    <div style={{ background: "#ffffff", color: getTheme(theme).text }}>
       <Nav page={page} user={user} onNav={handleNav} onLogout={handleLogout} lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} />
-      {page === "home" && <HomePage services={services} onNav={handleNav} lang={lang} theme={theme} />}
+      {page === "home" && <HomePage services={services} reviews={reviews} onNav={handleNav} lang={lang} theme={theme} />}
       {page === "login" && <LoginPage users={users} onLogin={handleLogin} onNav={handleNav} lang={lang} theme={theme} />}
       {page === "register" && <RegisterPage onRegister={handleRegister} onNav={handleNav} lang={lang} theme={theme} />}
-      {page === "dashboard" && user && !user.isAdmin && <UserDashboard user={user} services={services} bookings={bookings} notifications={notifications} onBook={handleBook} onDeleteUserBooking={handleUserDeleteBooking} onMarkNotificationRead={handleMarkNotificationRead} onDeleteNotification={handleDeleteNotification} onClearAllNotifications={handleClearAllNotifications} onLogout={handleLogout} lang={lang} theme={theme} />}
-      {page === "admin" && user?.isAdmin && <AdminDashboard users={users} bookings={bookings} services={services} onUpdateStatus={handleUpdateStatus} onAddService={handleAddService} onDeleteService={handleDeleteService} onDeleteUser={handleDeleteUser} onDeleteBooking={handleDeleteBooking} onExportData={handleExportData} onLogout={handleLogout} lang={lang} toast={toast} theme={theme} />}
+      {page === "dashboard" && user && !user.isAdmin && <UserDashboard user={user} services={services} bookings={bookings} notifications={notifications} reviews={reviews} onBook={handleBook} onDeleteUserBooking={handleUserDeleteBooking} onMarkNotificationRead={handleMarkNotificationRead} onDeleteNotification={handleDeleteNotification} onClearAllNotifications={handleClearAllNotifications} onLogout={handleLogout} onReviewSubmit={handleReviewSubmit} lang={lang} theme={theme} />}
+      {page === "admin" && user?.isAdmin && <AdminDashboard users={users} bookings={bookings} services={services} reviews={reviews} onUpdateStatus={handleUpdateStatus} onAddService={handleAddService} onDeleteService={handleDeleteService} onDeleteUser={handleDeleteUser} onDeleteBooking={handleDeleteBooking} onDeleteReview={handleDeleteReview} onExportData={handleExportData} onLogout={handleLogout} lang={lang} toast={toast} theme={theme} />}
       <Toast />
     </div>
   );

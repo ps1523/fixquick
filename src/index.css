@@ -1,13 +1,71 @@
-body {
+html, body {
   margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background: linear-gradient(135deg, #0052ff 0%, #0066ff 25%, #ff6b35 75%, #ff8c5a 100%);
+  min-height: 100vh;
+  background-attachment: fixed;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
+}
+
+/* Mobile viewport optimization */
+@viewport {
+  width: device-width;
+  zoom: 1;
+}
+
+/* Input Placeholder Styling */
+input::placeholder,
+textarea::placeholder {
+  color: #0052ff !important;
+  opacity: 0.8;
+  font-weight: 700;
+}
+
+/* Select Dropdown Styling */
+select {
+  color: #0052ff !important;
+  font-weight: 700;
+}
+
+select option {
+  color: #0052ff !important;
+  background: #ffffff;
+  font-weight: 700;
+  padding: 8px;
+}
+
+select option:checked {
+  background: linear-gradient(135deg, #0052ff 0%, #ff5500 100%);
+  color: #ffffff !important;
+}
+
+/* Touch-friendly elements for mobile */
+@media (max-width: 768px) {
+  button, input, select, textarea {
+    font-size: 16px;
+    min-height: 44px;
+    min-width: 44px;
+  }
 }

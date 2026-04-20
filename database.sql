@@ -111,12 +111,51 @@ CREATE INDEX IF NOT EXISTS idx_notifications_booking_id ON notifications(booking
 CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(read);
 
 -- ═══════════════════════════════════════════════════════════════════════════════
+-- REVIEWS TABLE
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- Stores user reviews and ratings for services and service providers
+-- RATING VALUES: 1-5 stars
+-- REVIEW WORKFLOW:
+-- 1. User completes booking (status = 'Done')
+-- 2. User sees review prompt to rate service and provider
+-- 3. Optional comment/feedback text
+-- 4. Helpful count tracks upvotes from other users
+-- ═══════════════════════════════════════════════════════════════════════════════
+CREATE TABLE IF NOT EXISTS reviews (
+  id BIGSERIAL PRIMARY KEY,
+  review_id TEXT UNIQUE NOT NULL,
+  booking_id TEXT,
+  service_id TEXT,
+  user_id TEXT,
+  provider_id TEXT,
+  rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+  comment TEXT,
+  helpful_count INTEGER DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_reviews_booking_id FOREIGN KEY (booking_id) REFERENCES bookings(booking_id) ON DELETE SET NULL,
+  CONSTRAINT fk_reviews_service_id FOREIGN KEY (service_id) REFERENCES services(service_id) ON DELETE SET NULL,
+  CONSTRAINT fk_reviews_user_id FOREIGN KEY (user_id) REFERENCES users(uid) ON DELETE SET NULL,
+  CONSTRAINT fk_reviews_provider_id FOREIGN KEY (provider_id) REFERENCES users(uid) ON DELETE SET NULL
+);
+
+-- Indexes for faster lookups
+CREATE INDEX IF NOT EXISTS idx_reviews_review_id ON reviews(review_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_booking_id ON reviews(booking_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_service_id ON reviews(service_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_user_id ON reviews(user_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_provider_id ON reviews(provider_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_rating ON reviews(rating);
+CREATE INDEX IF NOT EXISTS idx_reviews_created_at ON reviews(created_at);
+
+-- ═══════════════════════════════════════════════════════════════════════════════
 -- ENABLE ROW LEVEL SECURITY (RLS POLICIES FOR ANONYMOUS ACCESS)
 -- ═══════════════════════════════════════════════════════════════════════════════
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bookings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE services ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE reviews ENABLE ROW LEVEL SECURITY;
 
 -- DROP EXISTING POLICIES (if any)
 DROP POLICY IF EXISTS "Allow anonymous to insert users" ON users;
@@ -138,6 +177,11 @@ DROP POLICY IF EXISTS "Allow anonymous to insert notifications" ON notifications
 DROP POLICY IF EXISTS "Allow anonymous to select notifications" ON notifications;
 DROP POLICY IF EXISTS "Allow anonymous to update notifications" ON notifications;
 DROP POLICY IF EXISTS "Allow anonymous to delete notifications" ON notifications;
+
+DROP POLICY IF EXISTS "Allow anonymous to insert reviews" ON reviews;
+DROP POLICY IF EXISTS "Allow anonymous to select reviews" ON reviews;
+DROP POLICY IF EXISTS "Allow anonymous to update reviews" ON reviews;
+DROP POLICY IF EXISTS "Allow anonymous to delete reviews" ON reviews;
 
 -- USERS POLICIES
 CREATE POLICY "Allow anonymous to insert users" ON users
@@ -189,6 +233,19 @@ CREATE POLICY "Allow anonymous to update notifications" ON notifications
   FOR UPDATE USING (true) WITH CHECK (true);
 
 CREATE POLICY "Allow anonymous to delete notifications" ON notifications
+  FOR DELETE USING (true);
+
+-- REVIEWS POLICIES
+CREATE POLICY "Allow anonymous to insert reviews" ON reviews
+  FOR INSERT WITH CHECK (true);
+
+CREATE POLICY "Allow anonymous to select reviews" ON reviews
+  FOR SELECT USING (true);
+
+CREATE POLICY "Allow anonymous to update reviews" ON reviews
+  FOR UPDATE USING (true) WITH CHECK (true);
+
+CREATE POLICY "Allow anonymous to delete reviews" ON reviews
   FOR DELETE USING (true);
 
 -- ═══════════════════════════════════════════════════════════════════════════════

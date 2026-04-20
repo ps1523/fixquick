@@ -150,12 +150,13 @@ export const addBookingToDb = async (booking) => {
     date: booking.date,
     time: booking.time,
     meridiem: booking.meridiem,
-    days: booking.days,
+    days: String(booking.days), // Ensure days is a string for database TEXT column
     status: booking.status,
     amount: booking.amount
   };
-  if (booking.desc !== undefined) payload.desc = booking.desc;
+  if (booking.desc !== undefined && booking.desc !== null) payload.desc = booking.desc;
 
+  console.log("📋 Payload being sent to database:", payload);
   let { data, error } = await safeInsert('bookings', payload);
 
   // If FK violation on user_id, retry without user_id (nullable column fallback)
@@ -174,10 +175,17 @@ export const addBookingToDb = async (booking) => {
 
   if (error) {
     console.error('❌ Error adding booking:', error.message || error);
-    console.error('📋 Full error:', error);
+    console.error('📋 Full error details:', {
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      code: error.code
+    });
+    console.error('📋 Payload that failed:', payload);
     return null;
   }
-  console.log("✅ Booking saved");
+  console.log("✅ Booking saved successfully to database");
+  console.log("📤 Database response:", data);
   return data;
 };
 
@@ -317,6 +325,123 @@ export const deleteNotificationFromDb = async (notificationId) => {
     .eq('notif_id', notificationId);
   if (error) {
     console.error('❌ Error deleting notification:', error);
+    return null;
+  }
+  return data;
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// REVIEWS FUNCTIONS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const addReviewToDb = async (review) => {
+  console.log("📤 Saving review to Supabase:", review.id);
+  const payload = {
+    review_id: review.id,
+    booking_id: review.bookingId,
+    service_id: review.serviceId,
+    user_id: review.userId,
+    provider_id: review.providerId,
+    rating: review.rating,
+    comment: review.comment || '',
+    helpful_count: 0
+  };
+  
+  const { data, error } = await safeInsert('reviews', payload);
+  if (error) {
+    console.error('❌ Error adding review:', error.message || error);
+    return null;
+  }
+  console.log("✅ Review saved");
+  return data;
+};
+
+export const syncReviews = async () => {
+  console.log("📥 Loading reviews from Supabase...");
+  const { data, error } = await supabase.from('reviews').select('*');
+  if (error) {
+    console.error('❌ Error fetching reviews:', error);
+    return [];
+  }
+  console.log(`✅ Loaded ${data.length} reviews`);
+  return data;
+};
+
+export const getReviewsByService = async (serviceId) => {
+  console.log("📥 Loading reviews for service:", serviceId);
+  const { data, error } = await supabase
+    .from('reviews')
+    .select('*')
+    .eq('service_id', serviceId)
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.error('❌ Error fetching reviews:', error);
+    return [];
+  }
+  return data;
+};
+
+export const getReviewsByProvider = async (providerId) => {
+  console.log("📥 Loading reviews for provider:", providerId);
+  const { data, error } = await supabase
+    .from('reviews')
+    .select('*')
+    .eq('provider_id', providerId)
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.error('❌ Error fetching reviews:', error);
+    return [];
+  }
+  return data;
+};
+
+export const getReviewsByUser = async (userId) => {
+  console.log("📥 Loading reviews by user:", userId);
+  const { data, error } = await supabase
+    .from('reviews')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.error('❌ Error fetching reviews:', error);
+    return [];
+  }
+  return data;
+};
+
+export const deleteReviewFromDb = async (reviewId) => {
+  console.log("🗑️ Deleting review from Supabase:", reviewId);
+  const { data, error } = await supabase.from('reviews')
+    .delete()
+    .eq('review_id', reviewId);
+  if (error) {
+    console.error('❌ Error deleting review:', error);
+    return null;
+  }
+  console.log("✅ Review deleted");
+  return data;
+};
+
+export const updateReviewHelpfulCount = async (reviewId, count) => {
+  console.log("🔄 Updating review helpful count:", reviewId);
+  const { data, error } = await supabase.from('reviews')
+    .update({ helpful_count: count })
+    .eq('review_id', reviewId);
+  if (error) {
+    console.error('❌ Error updating review:', error);
+    return null;
+  }
+  return data;
+};
+
+// Mark booking as reviewed
+export const markBookingAsReviewed = async (bookingId) => {
+  console.log("🔄 Marking booking as reviewed:", bookingId);
+  const { data, error } = await supabase.from('bookings')
+    .update({ reviewed: true })
+    .eq('booking_id', bookingId);
+  if (error) {
+    console.error('❌ Error updating booking review status:', error);
     return null;
   }
   return data;
