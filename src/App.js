@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import AdminDashboard from "./AdminPanel";
-import { supabase, syncUsers, syncBookings, syncServices, syncNotifications, syncReviews, addUserToDb, upsertUserToDb, addBookingToDb, updateBookingStatusInDb, deleteBookingFromDb, deleteUserFromDb, addServiceToDb, deleteServiceFromDb, addNotificationToDb, markNotificationReadInDb, deleteNotificationFromDb, addReviewToDb, deleteReviewFromDb, onAuthStateChange, getCurrentUser, getCurrentSession, signOutUser } from './supabaseClient';
+import { supabase, syncUsers, syncBookings, syncServices, syncNotifications, syncReviews, addUserToDb, upsertUserToDb, addBookingToDb, updateBookingStatusInDb, deleteBookingFromDb, deleteUserFromDb, addServiceToDb, deleteServiceFromDb, addNotificationToDb, markNotificationReadInDb, deleteNotificationFromDb, addReviewToDb, deleteReviewFromDb, onAuthStateChange, signOutUser } from './supabaseClient';
 import ReviewForm from './ReviewForm';
 import ServiceRating from './ServiceRating';
 // ─── THEME DEFINITIONS ────────────────────────────────────────────────────────
@@ -1946,7 +1946,6 @@ function NotificationCenter({ notifications, onMarkRead, onDelete, onClearAll, l
 
 // ─── USER DASHBOARD ───────────────────────────────────────────────────────────
 function UserDashboard({ user, services, bookings, notifications, reviews, onBook, onDeleteUserBooking, onMarkNotificationRead, onDeleteNotification, onClearAllNotifications, onLogout, onReviewSubmit, lang, theme }) {
-  const themeColors = getTheme(theme);
   const t = LANGUAGES[lang];
   const [tab, setTab] = useState("book");
   const [deletingNotif, setDeletingNotif] = useState(null);

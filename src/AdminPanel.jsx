@@ -1209,7 +1209,6 @@ function AdminReviews({ reviews, users, bookings, services, theme = "dark", onDe
 // ─── MAIN ADMIN DASHBOARD ─────────────────────────────────────────────────────
 export default function AdminDashboard({ users, bookings, services, reviews, onUpdateStatus, onAddService, onDeleteService, onDeleteUser, onDeleteBooking, onDeleteReview, onExportData, onLogout, lang, toast, theme = "dark" }) {
   const t = LANGUAGES[lang];
-  const themeColors = getTheme(theme);
   const [tab, setTab] = useState("overview");
   const [selectedBooking, setSelectedBooking] = useState(null);
 
